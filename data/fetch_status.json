@@ -1,19 +1,19 @@
 {
- "at": "2026-11-27T19:09:47+00:00",
+ "at": "2026-11-30T04:30:13+00:00",
  "ecos": {
-  "ecos:KRW_per_USD": 6659,
-  "ecos:KRW_per_CNY": 2684,
-  "ecos:KRW_per_100JPY": 6659,
-  "ecos:KRW_per_TWD": 2933,
+  "ecos:KRW_per_USD": 6660,
+  "ecos:KRW_per_CNY": 2685,
+  "ecos:KRW_per_100JPY": 6660,
+  "ecos:KRW_per_TWD": 2934,
   "ecos:KTB3Y": 6659,
-  "ecos:BASE_RATE": 7019,
+  "ecos:BASE_RATE": 7020,
   "ecos:BOP_CURRENT_ACCOUNT": 280,
   "ecos:BOP_EXPORTS": 321,
-  "ecos:OHLC_OPEN": 6644,
-  "ecos:OHLC_HIGH": 6643,
-  "ecos:OHLC_LOW": 6643,
+  "ecos:OHLC_OPEN": 6645,
+  "ecos:OHLC_HIGH": 6644,
+  "ecos:OHLC_LOW": 6644,
   "ecos:OHLC_CLOSE1530": 6644,
-  "ecos:OHLC_CLOSE_FULL": 592,
+  "ecos:OHLC_CLOSE_FULL": 593,
   "ecos:POLICY_US": 322,
   "ecos:POLICY_JP": 122,
   "ecos:POLICY_CN": 322,
@@ -21,41 +21,41 @@
   "ecos:BOP_PORTFOLIO_LIAB": 215
  },
  "yahoo": {
-  "yahoo:USDKRW": 5963,
-  "yahoo:USDJPY": 6203,
-  "yahoo:USDCNY": 6055,
-  "yahoo:USDTWD": 5470,
-  "yahoo:EURUSD": 5965,
-  "yahoo:GBPUSD": 5977,
-  "yahoo:AUDUSD": 5341,
-  "yahoo:USDCAD": 6033,
-  "yahoo:USDCHF": 6031,
-  "yahoo:USDSEK": 6051,
-  "yahoo:KOSPI": 5893,
-  "yahoo:DXY": 6029,
-  "yahoo:UST10Y": 6008,
-  "yahoo:UST5Y": 6008,
-  "yahoo:VIX": 6017,
-  "yahoo:WTI": 6007
+  "yahoo:USDKRW": 5964,
+  "yahoo:USDJPY": 6204,
+  "yahoo:USDCNY": 6056,
+  "yahoo:USDTWD": 5471,
+  "yahoo:EURUSD": 5966,
+  "yahoo:GBPUSD": 5978,
+  "yahoo:AUDUSD": 5342,
+  "yahoo:USDCAD": 6034,
+  "yahoo:USDCHF": 6032,
+  "yahoo:USDSEK": 6052,
+  "yahoo:KOSPI": 5894,
+  "yahoo:DXY": 6030,
+  "yahoo:UST10Y": 6009,
+  "yahoo:UST5Y": 6009,
+  "yahoo:VIX": 6018,
+  "yahoo:WTI": 6008
  },
  "gpr": {
   "gpr:GPRD": 10930
  },
  "naver": {
   "ok": true,
-  "received": 1616,
-  "kept": 12143,
+  "received": 1623,
+  "kept": 12394,
   "errors": []
  },
  "ai": {
   "ok": true,
-  "added": 70,
-  "calls": 7,
-  "tokens_in": 5603,
-  "tokens_out": 13312
+  "added": 80,
+  "calls": 8,
+  "tokens_in": 6297,
+  "tokens_out": 18816
  },
  "reports": {
   "ok": true,
-  "added": 0
+  "added": 1
  }
 }
