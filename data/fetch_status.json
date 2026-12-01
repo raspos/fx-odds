@@ -1,18 +1,18 @@
 {
- "at": "2026-12-01T00:38:13+00:00",
+ "at": "2026-12-01T12:33:48+00:00",
  "ecos": {
-  "ecos:KRW_per_USD": 6660,
-  "ecos:KRW_per_CNY": 2685,
-  "ecos:KRW_per_100JPY": 6660,
-  "ecos:KRW_per_TWD": 2934,
-  "ecos:KTB3Y": 6660,
+  "ecos:KRW_per_USD": 6661,
+  "ecos:KRW_per_CNY": 2686,
+  "ecos:KRW_per_100JPY": 6661,
+  "ecos:KRW_per_TWD": 2935,
+  "ecos:KTB3Y": 6661,
   "ecos:BASE_RATE": 7020,
   "ecos:BOP_CURRENT_ACCOUNT": 280,
   "ecos:BOP_EXPORTS": 321,
   "ecos:OHLC_OPEN": 6646,
   "ecos:OHLC_HIGH": 6645,
   "ecos:OHLC_LOW": 6645,
-  "ecos:OHLC_CLOSE1530": 6645,
+  "ecos:OHLC_CLOSE1530": 6646,
   "ecos:OHLC_CLOSE_FULL": 594,
   "ecos:POLICY_US": 322,
   "ecos:POLICY_JP": 122,
@@ -31,31 +31,31 @@
   "yahoo:USDCAD": 6035,
   "yahoo:USDCHF": 6033,
   "yahoo:USDSEK": 6053,
-  "yahoo:KOSPI": 5894,
+  "yahoo:KOSPI": 5895,
   "yahoo:DXY": 6031,
   "yahoo:UST10Y": 6010,
   "yahoo:UST5Y": 6010,
   "yahoo:VIX": 6019,
-  "yahoo:WTI": 6008
+  "yahoo:WTI": 6009
  },
  "gpr": {
   "gpr:GPRD": 10935
  },
  "naver": {
   "ok": true,
-  "received": 1628,
-  "kept": 12689,
+  "received": 1538,
+  "kept": 12951,
   "errors": []
  },
  "ai": {
   "ok": true,
-  "added": 107,
+  "added": 101,
   "calls": 11,
-  "tokens_in": 8697,
-  "tokens_out": 20743
+  "tokens_in": 8425,
+  "tokens_out": 23327
  },
  "reports": {
   "ok": true,
-  "added": 1
+  "added": 2
  }
 }
