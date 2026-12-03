@@ -88,9 +88,11 @@ export default function App() {
     <div className="mx-auto max-w-5xl px-4 pb-24 sm:px-6">
       <div className="-mx-4 flex items-center gap-1 overflow-x-auto whitespace-nowrap border-b px-4 py-1.5 text-[12px] sm:-mx-6 sm:px-6" style={{ borderColor: "var(--line)", background: "var(--surface-2)" }} aria-label="서비스 전환">
         <span style={{ color: "var(--ink-3)" }}>서비스</span>
-        <a href="https://bokwatch.pages.dev/" className="rounded-full px-2.5 py-0.5" style={{ color: "var(--ink-2)" }}>BOK워치 · 금통위 금리 결정 ↗</a>
+        <a href="https://bok.databrew.co.kr/" className="rounded-full px-2.5 py-0.5" style={{ color: "var(--ink-2)" }}>BOK워치 · 금통위 금리 결정 ↗</a>
         <span className="rounded-full px-2.5 py-0.5 font-bold" style={{ background: "var(--ink)", color: "var(--bg)" }} aria-current="page">FX워치 · 환율의 확률과 압력</span>
-        <a href="https://debtwatch.pages.dev/" className="rounded-full px-2.5 py-0.5" style={{ color: "var(--ink-2)" }}>DEBT워치 · 빚과 차환압력 ↗</a>
+        <a href="https://debt.databrew.co.kr/" className="rounded-full px-2.5 py-0.5" style={{ color: "var(--ink-2)" }}>DEBT워치 · 빚과 차환압력 ↗</a>
+        <a href="https://apt.databrew.co.kr/" className="rounded-full px-2.5 py-0.5" style={{ color: "var(--ink-2)" }}>APT워치 · 서울 아파트 시장심리 ↗</a>
+        <a href="https://gaemi.databrew.co.kr/" className="rounded-full px-2.5 py-0.5" style={{ color: "var(--ink-2)" }}>개미 지수 · 개미는 역지표일까 ↗</a>
       </div>
       <header className="sticky top-0 z-10 -mx-4 border-b px-4 py-3 sm:-mx-6 sm:px-6" style={{ background: "color-mix(in srgb, var(--bg) 92%, transparent)", borderColor: "var(--line)", backdropFilter: "blur(8px)" }}>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
