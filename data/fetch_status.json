@@ -1,15 +1,15 @@
 {
- "at": "2026-12-03T22:30:06+00:00",
+ "at": "2026-12-04T06:10:52+00:00",
  "ecos": {
-  "ecos:KRW_per_USD": 6663,
-  "ecos:KRW_per_CNY": 2688,
-  "ecos:KRW_per_100JPY": 6663,
-  "ecos:KRW_per_TWD": 2937,
+  "ecos:KRW_per_USD": 6664,
+  "ecos:KRW_per_CNY": 2689,
+  "ecos:KRW_per_100JPY": 6664,
+  "ecos:KRW_per_TWD": 2938,
   "ecos:KTB3Y": 6663,
   "ecos:BASE_RATE": 7023,
   "ecos:BOP_CURRENT_ACCOUNT": 280,
   "ecos:BOP_EXPORTS": 321,
-  "ecos:OHLC_OPEN": 6648,
+  "ecos:OHLC_OPEN": 6649,
   "ecos:OHLC_HIGH": 6648,
   "ecos:OHLC_LOW": 6648,
   "ecos:OHLC_CLOSE1530": 6648,
@@ -21,41 +21,41 @@
   "ecos:BOP_PORTFOLIO_LIAB": 215
  },
  "yahoo": {
-  "yahoo:USDKRW": 5967,
-  "yahoo:USDJPY": 6207,
-  "yahoo:USDCNY": 6059,
-  "yahoo:USDTWD": 5474,
-  "yahoo:EURUSD": 5969,
-  "yahoo:GBPUSD": 5981,
-  "yahoo:AUDUSD": 5345,
-  "yahoo:USDCAD": 6037,
-  "yahoo:USDCHF": 6035,
-  "yahoo:USDSEK": 6055,
-  "yahoo:KOSPI": 5897,
-  "yahoo:DXY": 6033,
-  "yahoo:UST10Y": 6012,
-  "yahoo:UST5Y": 6012,
-  "yahoo:VIX": 6021,
-  "yahoo:WTI": 6011
+  "yahoo:USDKRW": 5968,
+  "yahoo:USDJPY": 6208,
+  "yahoo:USDCNY": 6060,
+  "yahoo:USDTWD": 5475,
+  "yahoo:EURUSD": 5970,
+  "yahoo:GBPUSD": 5982,
+  "yahoo:AUDUSD": 5346,
+  "yahoo:USDCAD": 6038,
+  "yahoo:USDCHF": 6036,
+  "yahoo:USDSEK": 6056,
+  "yahoo:KOSPI": 5898,
+  "yahoo:DXY": 6034,
+  "yahoo:UST10Y": 6013,
+  "yahoo:UST5Y": 6013,
+  "yahoo:VIX": 6022,
+  "yahoo:WTI": 6012
  },
  "gpr": {
   "gpr:GPRD": 10936
  },
  "naver": {
   "ok": true,
-  "received": 1574,
-  "kept": 13826,
+  "received": 1651,
+  "kept": 14036,
   "errors": []
  },
  "ai": {
   "ok": true,
-  "added": 104,
-  "calls": 11,
-  "tokens_in": 8523,
-  "tokens_out": 31507
+  "added": 82,
+  "calls": 9,
+  "tokens_in": 6639,
+  "tokens_out": 26577
  },
  "reports": {
   "ok": true,
-  "added": 0
+  "added": 2
  }
 }
