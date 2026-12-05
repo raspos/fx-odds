@@ -1,5 +1,5 @@
 {
- "at": "2026-12-05T01:47:15+00:00",
+ "at": "2026-12-05T04:53:09+00:00",
  "ecos": {
   "ecos:KRW_per_USD": 6664,
   "ecos:KRW_per_CNY": 2689,
@@ -31,7 +31,7 @@
   "yahoo:USDCAD": 6039,
   "yahoo:USDCHF": 6037,
   "yahoo:USDSEK": 6057,
-  "yahoo:KOSPI": 5898,
+  "yahoo:KOSPI": 5899,
   "yahoo:DXY": 6035,
   "yahoo:UST10Y": 6014,
   "yahoo:UST5Y": 6014,
@@ -43,19 +43,19 @@
  },
  "naver": {
   "ok": true,
-  "received": 1581,
-  "kept": 14230,
+  "received": 1561,
+  "kept": 14240,
   "errors": []
  },
  "ai": {
   "ok": true,
-  "added": 34,
-  "calls": 4,
-  "tokens_in": 3017,
-  "tokens_out": 8678
+  "added": 5,
+  "calls": 1,
+  "tokens_in": 605,
+  "tokens_out": 1090
  },
  "reports": {
   "ok": true,
-  "added": 1
+  "added": 0
  }
 }

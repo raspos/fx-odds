@@ -5842,3 +5842,8 @@
 {"id": "1295a88c94c6", "relevant": true, "topic": "dollar", "direction": "krw_strong", "strength": 1, "reason": "강달러서 개입 방향 변화", "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-05T10:50+09:00", "sampled": true}
 {"id": "66616ca159a4", "relevant": true, "topic": "dollar", "direction": "krw_strong", "strength": 2, "reason": "미 고용 감소로 금리 인상 둔화", "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-05T10:50+09:00", "sampled": true}
 {"id": "345ab0df5da6", "relevant": true, "topic": "jpy", "direction": "hold", "strength": 1, "reason": "엔저 언급이나 영향 불명", "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-05T10:50+09:00", "sampled": true}
+{"id": "b9932db83e47", "relevant": false, "topic": "other", "direction": "hold", "strength": 1, "reason": "주식·금리 논쟁으로 환율 단서 없음", "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-05T13:55+09:00", "sampled": false}
+{"id": "fd29cc51a18a", "relevant": false, "topic": "other", "direction": "hold", "strength": 1, "reason": "AI주 급락 기사로 환율과 무관", "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-05T13:55+09:00", "sampled": false}
+{"id": "bb04ea69151a", "relevant": true, "topic": "oil", "direction": "krw_weak", "strength": 1, "reason": "국제유가 반등은 원화에 약세 압력", "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-05T13:55+09:00", "sampled": false}
+{"id": "441b6d03d66a", "relevant": true, "topic": "oil", "direction": "krw_strong", "strength": 1, "reason": "국제유가 하락은 원화에 강세 압력", "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-05T13:55+09:00", "sampled": false}
+{"id": "aa591071ad67", "relevant": true, "topic": "dollar", "direction": "krw_strong", "strength": 2, "reason": "연준 금리인하 압박은 달러 약세 요인", "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-05T13:55+09:00", "sampled": true}
