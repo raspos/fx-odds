@@ -113,6 +113,7 @@ def fetch_ecos_rates(start="20000101", names=None) -> dict:
     key = os.environ.get("ECOS_API_KEY")
     if not key:
         return {"ok": False, "why": "ECOS_API_KEY 없음"}
+    RAW.mkdir(parents=True, exist_ok=True)
     res = {}
     for (stat, cyc, item), name in ECOS_RATES.items():
         if names is not None and name not in names:

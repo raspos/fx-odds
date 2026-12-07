@@ -133,7 +133,7 @@ def test_foreign_net_requests_and_stores_amount_only(tmp_path, monkeypatch):
     import fetch, sqlite3
     monkeypatch.setenv("ECOS_API_KEY", "test-ecos-key")
     monkeypatch.setattr(fetch, "DB", tmp_path / "fx.sqlite")
-    monkeypatch.setattr(fetch, "RAW", tmp_path)
+    monkeypatch.setattr(fetch, "RAW", tmp_path / "raw")  # 새 체크아웃에는 gitignored raw 디렉터리가 없다.
     calls = []
     def response(url):
         calls.append(url)
@@ -144,6 +144,7 @@ def test_foreign_net_requests_and_stores_amount_only(tmp_path, monkeypatch):
     monkeypatch.setattr(fetch, "_ecos_json", response)
     assert fetch.fetch_ecos_rates(names={"ecos:FLOW_FOREIGN_NET"}) == {"ecos:FLOW_FOREIGN_NET": 1}
     assert len(calls) == 1 and calls[0].endswith("/S22CC/VA")
+    assert (fetch.RAW / "ecos_FLOW_FOREIGN_NET.json").is_file()
     with sqlite3.connect(fetch.DB) as con:
         assert con.execute("select observed_date,value from obs").fetchall() == [("2026-09-30", -21524646.0)]
 
