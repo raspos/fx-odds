@@ -7,7 +7,7 @@
   "ecos:KRW_per_TWD": 2939,
   "ecos:KTB3Y": 6664,
   "ecos:BASE_RATE": 7025,
-  "ecos:BOP_CURRENT_ACCOUNT": 280,
+  "ecos:BOP_CURRENT_ACCOUNT": 322,
   "ecos:BOP_EXPORTS": 321,
   "ecos:OHLC_OPEN": 6650,
   "ecos:OHLC_HIGH": 6649,
@@ -17,8 +17,8 @@
   "ecos:POLICY_US": 322,
   "ecos:POLICY_JP": 122,
   "ecos:POLICY_CN": 322,
-  "ecos:FLOW_FOREIGN_NET": 154,
-  "ecos:BOP_PORTFOLIO_LIAB": 215
+  "ecos:FLOW_FOREIGN_NET": 274,
+  "ecos:BOP_PORTFOLIO_LIAB": 322
  },
  "yahoo": {
   "yahoo:USDKRW": 5969,
@@ -57,5 +57,13 @@
  "reports": {
   "ok": true,
   "added": 0
+ },
+ "flow_repair": {
+  "at": "2026-12-07T23:49:56+00:00",
+  "series": {
+   "ecos:BOP_CURRENT_ACCOUNT": 322,
+   "ecos:FLOW_FOREIGN_NET": 274,
+   "ecos:BOP_PORTFOLIO_LIAB": 322
+  }
  }
 }
