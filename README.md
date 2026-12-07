@@ -39,7 +39,7 @@
 
 | 출처 | 쓰임 | 비고 |
 |---|---|---|
-| 한국은행 ECOS 731Y001 | 전망 기준 USD/KRW(매매기준율), 대원화 환율 | API 키 필요. 서울 15:30경 |
+| 한국은행 ECOS 731Y001 | 전망 기준 USD/KRW(매매기준율), 대원화 환율 | API 키 필요. 관측일·수집 시각을 확인하며 731Y003 장 마감 시세와 구분 |
 | Yahoo Finance 일봉(미국 5·10년 금리, VIX, WTI, 코스피 포함) | 동조화 레이더(단일 출처), 달러요인, FPI. FRED는 사용하지 않음 | **비공식**·속도 제한. 원화(KRW=X) 종가는 ECOS와 일 단위 대응이 약함(방법론 교차검증 표 참조) |
 
 - 같은 날짜의 자료라도 같은 시각의 가격으로 취급하지 않는다. 출처·시각을 분리하고, 서울 기준일에는 직전 영업일 해외 마감만 사용한다.
@@ -75,7 +75,7 @@ npm run build                              # web/dist (정적 파일)
 1. GitHub에서 빈 저장소를 만들고 `git remote add origin <URL>` 후 `git push -u origin main`.
 2. 저장소 Settings → Pages → Source 를 **GitHub Actions** 로 지정.
 3. Settings → Secrets and variables → Actions 에 `ECOS_API_KEY`, `OPENAI_API_KEY`, 그리고 **네이버클라우드 NAVER API HUB**(console.ncloud.com) 검색 API 애플리케이션의 `NAVER_CLIENT_ID`(10자)·`NAVER_CLIENT_SECRET`(40자) 등록(developers.naver.com 키는 401).
-4. Actions 탭에서 `daily` 워크플로를 수동 실행(workflow_dispatch). 이후 평일 18:40 KST에 자동 갱신·배포된다.
+4. Actions 탭에서 `daily` 워크플로를 수동 실행(workflow_dispatch). 현재 예약은 매일 09:00 KST(UTC `0 0 * * *`, 주말 포함) 전체 수집·분석·배포이며, `quote`는 평일 09:00~16:40 KST에 20분 간격으로 참고 호가만 갱신한다. GitHub 예약은 지연·누락될 수 있으므로 정시 실행을 보장하지 않는다. 확인·복구 절차는 [갱신 체크리스트](docs/update-checklist.md)를 따른다.
 - 사이트 주소: `https://<사용자>.github.io/<저장소>/` (상대 경로 `base: "./"` 로 빌드).
 - `data/fx.sqlite`와 `data/live_forecasts.csv`는 배치가 커밋해 기록을 유지한다. 공개 저장소이므로 Yahoo 원시 자료 재배포 약관을 확인할 것.
 
