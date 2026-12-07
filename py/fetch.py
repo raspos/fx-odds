@@ -1,20 +1,22 @@
 """환율 수집기. 출처별 원시 응답을 data/raw에 저장하고 data/fx.sqlite(long 형식)에 적재한다.
 
 출처(우선순위)
-  ecos   : 한국은행 ECOS 731Y001 (매매기준율, 서울 15:30 부근 기준) - USD/KRW 기준 시계열, 대원화 교차환율
+  ecos   : 한국은행 ECOS 731Y001 매매기준율(731Y003 장 마감 시세와 구분) - USD/KRW 기준 시계열, 대원화 교차환율
   fred   : (미사용) FRED DEXKOUS/DEXJPUS/DEXCHUS/DEXTAUS (뉴욕 정오 매입환율). 접속 가능한 환경에서만 사용
   yahoo  : Yahoo Finance 일봉 종가 (비공식, 런던/뉴욕 마감 부근). JPY·CNY·TWD·달러요인 통화
-적재 규칙: 값이 양수가 아니면 버리고, 주말 행은 버린다. 출처를 섞어 한 시계열로 합치지 않는다.
+적재 규칙: 가격은 양수만, 순수급·경상수지는 음수·0도 보존한다. 일별 주말 행은 버린다. 출처를 섞어 한 시계열로 합치지 않는다.
 """
 from __future__ import annotations
 import json, os, sqlite3, sys, time
 from datetime import datetime, timezone
 import pandas as pd
+import numpy as np
 import requests
 from common import RAW, DATA, redact, avail_date
 
 UA = {"User-Agent": "Mozilla/5.0 (fx-odds data collector)"}
 DB = DATA / "fx.sqlite"
+SIGNED_SERIES = {"ecos:BOP_CURRENT_ACCOUNT", "ecos:BOP_PORTFOLIO_LIAB", "ecos:FLOW_FOREIGN_NET"}
 
 # series 이름: <출처>:<코드>. 방향은 모두 '1단위 외화(또는 USD)당 가치' 원본 그대로 저장하고, 방향 통일은 prep.py에서 한다.
 ECOS_ITEMS = {  # 731Y001 항목코드 -> (이름, 단위 메모)
@@ -73,7 +75,10 @@ def _store(rows: pd.DataFrame, name: str, source: str, weekdays_only: bool = Tru
     """rows: DataFrame[observed_date(str), value]. 검증 후 SQLite에 교체 적재."""
     df = rows.copy()
     df["observed_date"] = pd.to_datetime(df["observed_date"])
-    df = df[(df["value"] > 0) & df["value"].notna()]
+    valid = np.isfinite(df["value"])
+    if name not in SIGNED_SERIES:
+        valid &= df["value"] > 0
+    df = df[valid]
     if weekdays_only:
         df = df[df["observed_date"].dt.dayofweek < 5]
     df = df.drop_duplicates("observed_date").sort_values("observed_date")
@@ -99,22 +104,26 @@ ECOS_RATES = {  # (stat, cycle, item) -> 이름
     ("731Y003", "D", "0000002"): "ecos:OHLC_OPEN", ("731Y003", "D", "0000005"): "ecos:OHLC_HIGH", ("731Y003", "D", "0000004"): "ecos:OHLC_LOW",  # 원/달러 일별 시가·고가·저가(731Y003)
     ("731Y003", "D", "0000003"): "ecos:OHLC_CLOSE1530", ("731Y003", "D", "0000013"): "ecos:OHLC_CLOSE_FULL",              # 종가(15:30) / 종가(2024-07~, 연장거래 포함 마감)
     ("902Y006", "M", "US"): "ecos:POLICY_US", ("902Y006", "M", "JP"): "ecos:POLICY_JP", ("902Y006", "M", "CN"): "ecos:POLICY_CN",  # 주요국 중앙은행 정책금리(월)
-    ("901Y055", "M", "S22CC"): "ecos:FLOW_FOREIGN_NET",             # 외국인 주식 순매수(월, 백만원)
+    ("901Y055", "M", "S22CC/VA"): "ecos:FLOW_FOREIGN_NET",          # 거래대금(VA, 백만원)만. 거래량(VO, 천주) 제외
     ("301Y013", "M", "BOPF22000000"): "ecos:BOP_PORTFOLIO_LIAB",  # 증권투자(부채) = 외국인의 국내 증권투자 순유입(월)
 }
 
 
-def fetch_ecos_rates(start="20000101") -> dict:
+def fetch_ecos_rates(start="20000101", names=None) -> dict:
     key = os.environ.get("ECOS_API_KEY")
     if not key:
         return {"ok": False, "why": "ECOS_API_KEY 없음"}
     res = {}
     for (stat, cyc, item), name in ECOS_RATES.items():
+        if names is not None and name not in names:
+            continue
         try:
             s_, e_ = (start, datetime.now().strftime("%Y%m%d")) if cyc == "D" else (start[:6], datetime.now().strftime("%Y%m"))
             url = f"https://ecos.bok.or.kr/api/StatisticSearch/{key}/json/kr/1/100000/{stat}/{cyc}/{s_}/{e_}/{item}"
             j = _ecos_json(url)
             rows = j.get("StatisticSearch", {}).get("row", [])
+            if name == "ecos:FLOW_FOREIGN_NET":
+                rows = [r for r in rows if r.get("ITEM_CODE2") == "VA" and (r.get("UNIT_NAME") or "").strip() == "백만원"]
             if not rows:
                 res[name] = f"fail: {redact(str(j))[:120]}"; continue
             (RAW / f"{name.replace(':', '_')}.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")

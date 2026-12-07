@@ -110,9 +110,73 @@ def test_dollar_factor_sign_and_no_asia():
 
 
 def test_no_nonpositive_or_weekend_rows(df):
-    assert (df.value > 0).all()
+    from fetch import SIGNED_SERIES
+    assert (df.loc[~df.series.isin(SIGNED_SERIES), "value"] > 0).all()
+    assert np.isfinite(df.value).all()
     daily = df[~df.series.str.contains("BOP_|POLICY_|FLOW_")]  # 월별 국제수지는 월말 관측일
     assert (daily.observed_date.dt.dayofweek < 5).all()
+
+
+@pytest.mark.parametrize("series", ["ecos:BOP_CURRENT_ACCOUNT", "ecos:BOP_PORTFOLIO_LIAB", "ecos:FLOW_FOREIGN_NET", "ecos:KRW_per_USD"])
+def test_store_preserves_signed_flows_but_rejects_invalid_prices(tmp_path, monkeypatch, series):
+    import fetch, sqlite3
+    monkeypatch.setattr(fetch, "DB", tmp_path / "fx.sqlite")
+    values = [-13809.4, 0.0, 1317.3, np.nan, np.inf, -np.inf]
+    frame = pd.DataFrame({"observed_date": pd.date_range("2026-06-30", periods=6, freq="ME"), "value": values})
+    fetch._store(frame, series, "ecos", weekdays_only=False)
+    with sqlite3.connect(fetch.DB) as con:
+        stored = [r[0] for r in con.execute("select value from obs order by observed_date")]
+    assert stored == (values[:3] if series in fetch.SIGNED_SERIES else [1317.3])
+
+
+def test_foreign_net_requests_and_stores_amount_only(tmp_path, monkeypatch):
+    import fetch, sqlite3
+    monkeypatch.setenv("ECOS_API_KEY", "test-ecos-key")
+    monkeypatch.setattr(fetch, "DB", tmp_path / "fx.sqlite")
+    monkeypatch.setattr(fetch, "RAW", tmp_path)
+    calls = []
+    def response(url):
+        calls.append(url)
+        return {"StatisticSearch": {"row": [
+            {"TIME": "202609", "DATA_VALUE": "-21524646", "ITEM_CODE2": "VA", "UNIT_NAME": "백만원"},
+            {"TIME": "202609", "DATA_VALUE": "38575", "ITEM_CODE2": "VO", "UNIT_NAME": "천주"},
+        ]}}
+    monkeypatch.setattr(fetch, "_ecos_json", response)
+    assert fetch.fetch_ecos_rates(names={"ecos:FLOW_FOREIGN_NET"}) == {"ecos:FLOW_FOREIGN_NET": 1}
+    assert len(calls) == 1 and calls[0].endswith("/S22CC/VA")
+    with sqlite3.connect(fetch.DB) as con:
+        assert con.execute("select observed_date,value from obs").fetchall() == [("2026-09-30", -21524646.0)]
+
+
+def test_flow_repair_skips_full_collection_and_preserves_publication_records(tmp_path, monkeypatch):
+    import run_daily
+    monkeypatch.setattr(run_daily, "DATA", tmp_path)
+    previous = {"at": "2026-12-07T04:51:04+00:00", "naver": {"ok": True}, "ecos": {"ecos:KTB3Y": 6664}}
+    path = tmp_path / "fetch_status.json"
+    path.write_text(json.dumps(previous), encoding="utf-8")
+    calls = []
+    def collect(*, names):
+        calls.append(names)
+        return dict.fromkeys(names, 100)
+    monkeypatch.setattr(run_daily.fetch, "fetch_ecos_rates", collect)
+    monkeypatch.setattr(run_daily.fetch, "run", lambda: pytest.fail("full collection repeated"))
+    monkeypatch.setattr(run_daily.news, "collect", lambda: pytest.fail("news collection repeated"))
+    monkeypatch.setattr(run_daily.ai_news, "run", lambda: pytest.fail("AI repeated"))
+    built = []
+    monkeypatch.setattr(run_daily.build, "main", lambda **kw: built.append(kw))
+    assert run_daily.main(repair_flows=True) == 0
+    status = json.loads(path.read_text(encoding="utf-8"))
+    assert calls == [run_daily.fetch.SIGNED_SERIES] and built == [{"write_live": False}]
+    assert status["at"] == previous["at"] and status["naver"] == previous["naver"]
+    assert status["ecos"]["ecos:KTB3Y"] == 6664 and status["flow_repair"]["at"]
+
+
+def test_incomplete_flow_repair_stops_before_build(tmp_path, monkeypatch):
+    import run_daily
+    monkeypatch.setattr(run_daily, "DATA", tmp_path)
+    monkeypatch.setattr(run_daily.fetch, "fetch_ecos_rates", lambda **kw: {"ecos:FLOW_FOREIGN_NET": "fail: INFO-200"})
+    monkeypatch.setattr(run_daily.build, "main", lambda **kw: pytest.fail("partial repair was published"))
+    assert run_daily.main(repair_flows=True) == 1
 
 
 # ---------------- 동조화 ----------------
