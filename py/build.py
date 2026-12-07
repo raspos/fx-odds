@@ -11,6 +11,7 @@ import pandas as pd  # noqa
 from common import DATA, OUT, now_kst
 
 ZERO_GRID = np.round(np.arange(-0.10, 0.1001, 0.0025), 4)
+BUILD_VERSION = "v0.3.1"
 MODEL_NAMES = {**M.MODELS, **{k: "조건부(릿지) " + v[0] for k, v in B.COND.items()}}
 OFFICIAL_RULE = "공식 전망 = 지금까지 실현이 확정된 예측의 평균 CRPS가 가장 낮은 모형(A~D). 조건부 모형은 랜덤워크 대비 유의한 개선이 확인되기 전에는 공식 전망에 쓰지 않는다."
 
@@ -183,7 +184,7 @@ def main(skip_bt=False, write_live=True):
             h_ = latest["horizons"][str(hz)]; m_ = h_["models"][h_["selected"]]
             new.append({"origin": base.strftime("%Y-%m-%d"), "target_date": h_["target_date"], "horizon": hz, "model": h_["selected"], "spot": spot,
                         "median": m_["median"], "pi50_lo": m_["pi50"][0], "pi50_hi": m_["pi50"][1], "pi80_lo": m_["pi80"][0], "pi80_hi": m_["pi80"][1],
-                        "pi90_lo": m_["pi90"][0], "pi90_hi": m_["pi90"][1], "p_up": m_["p_up"], "model_version": "v0.3", "recorded_at": now_kst().isoformat(timespec="seconds")})
+                        "pi90_lo": m_["pi90"][0], "pi90_hi": m_["pi90"][1], "p_up": m_["p_up"], "model_version": BUILD_VERSION, "recorded_at": now_kst().isoformat(timespec="seconds")})
         out_df = pd.concat([exist, pd.DataFrame(new)], ignore_index=True)
         out_df["horizon"] = out_df["horizon"].astype(int)
         out_df.to_csv(live_path, index=False)
@@ -298,14 +299,14 @@ def main(skip_bt=False, write_live=True):
         SN.record({"base_date": base.strftime("%Y-%m-%d"), "spot": fin(spot), "npi": nj.get("npi") if nj.get("available") else None, "npi_rule": nj.get("npi_rule") if nj.get("available") else None,
                    "n_judged": nj["counts"]["n_judged"] if nj.get("available") else None, "n_ai": nj["counts"]["n_ai"] if nj.get("available") else None,
                    "fpi": fin(detail.get("fpi")), "fpi_coverage": fin(detail.get("coverage")), "fxvi": fin(cur), "range_won": fin(vm.range_won.iloc[-1]),
-                   "h7_lo": m7_["pi80"][0], "h7_hi": m7_["pi80"][1], "h30_lo": m30_["pi80"][0], "h30_hi": m30_["pi80"][1], "model_version": "v0.3"})
+                   "h7_lo": m7_["pi80"][0], "h7_hi": m7_["pi80"][1], "h30_lo": m30_["pi80"][0], "h30_hi": m30_["pi80"][1], "model_version": BUILD_VERSION})
     jdump("snapshots.json", SN.history())
 
     # ---------- 구현 상태(features.json): 방법론·README 의 '구현 상태'가 코드와 어긋나지 않도록 실제 산출물에서 만든다 ----------
     fv = F.validate(fres, ecos)
     ai_n = int(nj.get("counts", {}).get("n_ai", 0)) if nj.get("available") else 0
     jdump("features.json", {
-        "generated": now_kst().isoformat(timespec="minutes"), "version": "v0.3.0",
+        "generated": now_kst().isoformat(timespec="minutes"), "version": BUILD_VERSION,
         "fpi": {"implemented": True, "experimental": True, "coverage": detail["coverage"], "areas": len(detail["areas"]), "hit_7d": fv["h7"]["hit_all"], "hit_30d": fv["h30"]["hit_all"],
                 "p_30d": fv["h30"]["p_binom"], "predictive": bool(fv["h30"]["p_binom"] < 0.05 and abs(fv["h30"]["t_hac"]) > 2)},
         "news": {"implemented": bool(nj.get("available")), "experimental": True, "n_articles": nj.get("counts", {}).get("n_articles", 0), "n_judged": nj.get("counts", {}).get("n_judged", 0),
@@ -353,7 +354,7 @@ def main(skip_bt=False, write_live=True):
             coll.append({"name": label, "reason": hint})
     jdump("meta.json", {"collector_failures": coll, "sources": srcs, "failed_series": failed, "fail_reason": fail_reason, "updated_at": collected_at, "latest_obs": last, "stale_days": stale_days,
                         "stale_warning": stale_days > 4, "cross_check": prep.cross_check_krw(df), "fetch_status": status,
-                        "version": "v0.3.0", "model_names": MODEL_NAMES})
+                        "version": BUILD_VERSION, "model_names": MODEL_NAMES})
     print("ok", base.date(), len(hist["origins"]))
 
 

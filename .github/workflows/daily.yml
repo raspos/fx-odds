@@ -6,7 +6,12 @@ on:
   schedule:
     # DataBREW CONTROL 에서 변경(UTC)
     - cron: "0 0 * * *"
-  workflow_dispatch: {}         # 수동 실행도 전체 수집·분석
+  workflow_dispatch:
+    inputs:
+      repair_flows:
+        description: "잘못 적재된 월별 순수급 세 계열만 복구 (뉴스·AI·일별 수집 생략)"
+        type: boolean
+        default: false
 permissions:
   contents: write
   pages: write
@@ -31,8 +36,8 @@ jobs:
           path: |
             data/bt.pkl
             data/latest_mu.json
-          key: bt2-${{ github.run_id }}
-          restore-keys: bt2-
+          key: bt3-signed-flows-${{ github.run_id }}
+          restore-keys: bt3-signed-flows-
       - name: 수집·분석 (전체 — 실패 시 이전 데이터 유지)
         if: env.FULL == 'true'
         env:
@@ -40,7 +45,7 @@ jobs:
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
           NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: python py/run_daily.py
+        run: python py/run_daily.py ${{ inputs.repair_flows && '--repair-flows' || '' }}
       - name: 분석만 (저장된 데이터·백테스트 캐시 사용, 수집 없음)
         if: env.FULL != 'true'
         run: python py/build.py --skip-bt --no-live
@@ -56,7 +61,7 @@ jobs:
           git diff --cached --quiet || git commit -m "data: daily update $(date -u +%F)"
           git pull --rebase -X theirs origin main   # main 이 앞서가면 이 실행이 새로 만든 데이터(바이너리 DB 포함)를 우선해 충돌 없이 얹는다
           git push
-      - name: 시장 호가도 함께 갱신 (전체 실행 때마다 확실히 한 번 — 호가 전용 스케줄이 빠져도 하루 두 번은 갱신된다)
+      - name: 시장 호가도 함께 갱신 (daily 수집 실행마다 한 번)
         if: env.FULL == 'true'
         continue-on-error: true
         run: |

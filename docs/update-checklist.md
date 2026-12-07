@@ -4,6 +4,8 @@
 
 [GitHub 공식 문서](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)는 예약 지연·누락 가능성을 명시한다. 예약 시각과 실행의 `created_at`·`run_started_at`·종료 시각, **'갱신' 시각과 자료 기준일**을 구분한다. 실행 목록에 없는 예약을 수집 실패로 단정하지 않는다. 복구 전 queued·in_progress·pending 등 진행 중인 실행이 없는지 확인하고, `daily`가 이미 오늘 성공했으면 호가 지연 때문에 전체 수집을 반복하지 않는다. 필요한 워크플로만 Actions → **Run workflow**로 새 실행한다(Re-run 아님).
 
+2026-12-07 월별 수급 적재 오류 복구에는 `daily`의 **repair_flows** 옵션을 선택한다(로컬: `python py/run_daily.py --repair-flows`, ECOS 키 필요). 경상수지·증권투자 순유입·외국인 주식 순매수 세 계열만 다시 수집하고 분석·게시한다. 뉴스·AI·일별 수집과 예측·스냅샷 추가는 생략한다. 원래 전체 수집 시각 `fetch_status.at`은 보존하고 복구 시각·결과는 `fetch_status.flow_repair`에 별도로 남긴다. 세 계열 중 하나라도 실패하면 게시 전에 종료한다.
+
 ## A. 자동 갱신 확인 (3분)
 
 1. **실행 성공** — Actions 맨 위 `daily`가 초록인지. 실패면 실패한 단계 이름과 마지막 오류 한 줄을 본다(코드 수정 푸시는 약 2~5분 빠른 배포, 정기·수동 실행은 약 5~7분 전체 수집·분석).
