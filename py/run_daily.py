@@ -14,6 +14,7 @@ def main(repair_flows=False) -> int:
         status.setdefault("ecos", {}).update(result)
         status["flow_repair"] = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "series": result}
         path.write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(redact(json.dumps({"flow_repair": result}, ensure_ascii=False)), flush=True)
         if set(result) != fetch.SIGNED_SERIES or any(not isinstance(n, int) or n <= 0 for n in result.values()):
             return 1
         build.main(write_live=False)  # 기존 공개 시점 예측·스냅샷 기록은 보존한다.

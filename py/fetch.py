@@ -122,8 +122,13 @@ def fetch_ecos_rates(start="20000101", names=None) -> dict:
             url = f"https://ecos.bok.or.kr/api/StatisticSearch/{key}/json/kr/1/100000/{stat}/{cyc}/{s_}/{e_}/{item}"
             j = _ecos_json(url)
             rows = j.get("StatisticSearch", {}).get("row", [])
-            if name == "ecos:FLOW_FOREIGN_NET":
-                rows = [r for r in rows if r.get("ITEM_CODE2") == "VA" and (r.get("UNIT_NAME") or "").strip() == "백만원"]
+            if name == "ecos:FLOW_FOREIGN_NET" and rows:
+                amount_rows = [r for r in rows if r.get("ITEM_CODE2") == "VA" and (r.get("UNIT_NAME") or "").strip() == "백만원"]
+                if not amount_rows:
+                    units = sorted({str((r.get("ITEM_CODE2"), r.get("UNIT_NAME"))) for r in rows})
+                    res[name] = "fail: foreign-flow dimension/unit " + str(units)[:120]
+                    continue
+                rows = amount_rows
             if not rows:
                 res[name] = f"fail: {redact(str(j))[:120]}"; continue
             (RAW / f"{name.replace(':', '_')}.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
