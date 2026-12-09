@@ -1,61 +1,61 @@
 {
- "at": "2026-12-08T08:48:03+00:00",
+ "at": "2026-12-09T08:10:20+00:00",
  "ecos": {
-  "ecos:KRW_per_USD": 6666,
-  "ecos:KRW_per_CNY": 2691,
-  "ecos:KRW_per_100JPY": 6666,
-  "ecos:KRW_per_TWD": 2940,
-  "ecos:KTB3Y": 6666,
-  "ecos:BASE_RATE": 7025,
-  "ecos:BOP_CURRENT_ACCOUNT": 322,
-  "ecos:BOP_EXPORTS": 322,
-  "ecos:OHLC_OPEN": 6651,
-  "ecos:OHLC_HIGH": 6650,
-  "ecos:OHLC_LOW": 6650,
-  "ecos:OHLC_CLOSE1530": 6651,
-  "ecos:OHLC_CLOSE_FULL": 599,
-  "ecos:POLICY_US": 322,
-  "ecos:POLICY_JP": 122,
-  "ecos:POLICY_CN": 322,
-  "ecos:FLOW_FOREIGN_NET": 274,
-  "ecos:BOP_PORTFOLIO_LIAB": 322
+  "ecos:KRW_per_USD": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ConnectTimeout'}}",
+  "ecos:KRW_per_CNY": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ConnectTimeout'}}",
+  "ecos:KRW_per_100JPY": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ConnectTimeout'}}",
+  "ecos:KRW_per_TWD": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
+  "ecos:KTB3Y": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
+  "ecos:BASE_RATE": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
+  "ecos:BOP_CURRENT_ACCOUNT": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
+  "ecos:BOP_EXPORTS": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
+  "ecos:OHLC_OPEN": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
+  "ecos:OHLC_HIGH": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
+  "ecos:OHLC_LOW": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
+  "ecos:OHLC_CLOSE1530": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
+  "ecos:OHLC_CLOSE_FULL": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
+  "ecos:POLICY_US": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
+  "ecos:POLICY_JP": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
+  "ecos:POLICY_CN": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
+  "ecos:FLOW_FOREIGN_NET": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
+  "ecos:BOP_PORTFOLIO_LIAB": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}"
  },
  "yahoo": {
-  "yahoo:USDKRW": 5970,
-  "yahoo:USDJPY": 6210,
-  "yahoo:USDCNY": 6062,
-  "yahoo:USDTWD": 5477,
-  "yahoo:EURUSD": 5972,
-  "yahoo:GBPUSD": 5984,
-  "yahoo:AUDUSD": 5348,
-  "yahoo:USDCAD": 6040,
-  "yahoo:USDCHF": 6038,
-  "yahoo:USDSEK": 6058,
-  "yahoo:KOSPI": 5900,
-  "yahoo:DXY": 6036,
-  "yahoo:UST10Y": 6015,
-  "yahoo:UST5Y": 6015,
-  "yahoo:VIX": 6024,
-  "yahoo:WTI": 6014
+  "yahoo:USDKRW": 5971,
+  "yahoo:USDJPY": 6211,
+  "yahoo:USDCNY": 6063,
+  "yahoo:USDTWD": 5478,
+  "yahoo:EURUSD": 5973,
+  "yahoo:GBPUSD": 5985,
+  "yahoo:AUDUSD": 5349,
+  "yahoo:USDCAD": 6041,
+  "yahoo:USDCHF": 6039,
+  "yahoo:USDSEK": 6059,
+  "yahoo:KOSPI": 5901,
+  "yahoo:DXY": 6037,
+  "yahoo:UST10Y": 6016,
+  "yahoo:UST5Y": 6016,
+  "yahoo:VIX": 6025,
+  "yahoo:WTI": 6015
  },
  "gpr": {
   "gpr:GPRD": 10940
  },
  "naver": {
   "ok": true,
-  "received": 1597,
-  "kept": 14873,
+  "received": 1591,
+  "kept": 15167,
   "errors": []
  },
  "ai": {
   "ok": true,
-  "added": 138,
+  "added": 135,
   "calls": 14,
-  "tokens_in": 11070,
-  "tokens_out": 29582
+  "tokens_in": 11004,
+  "tokens_out": 31726
  },
  "reports": {
   "ok": true,
-  "added": 6
+  "added": 2
  }
 }
