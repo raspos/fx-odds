@@ -1,61 +1,61 @@
 {
- "at": "2026-12-09T08:10:20+00:00",
+ "at": "2026-12-10T11:45:27+00:00",
  "ecos": {
-  "ecos:KRW_per_USD": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ConnectTimeout'}}",
-  "ecos:KRW_per_CNY": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ConnectTimeout'}}",
-  "ecos:KRW_per_100JPY": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ConnectTimeout'}}",
-  "ecos:KRW_per_TWD": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
-  "ecos:KTB3Y": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
-  "ecos:BASE_RATE": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
-  "ecos:BOP_CURRENT_ACCOUNT": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
-  "ecos:BOP_EXPORTS": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
-  "ecos:OHLC_OPEN": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
-  "ecos:OHLC_HIGH": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
-  "ecos:OHLC_LOW": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
-  "ecos:OHLC_CLOSE1530": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
-  "ecos:OHLC_CLOSE_FULL": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
-  "ecos:POLICY_US": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
-  "ecos:POLICY_JP": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
-  "ecos:POLICY_CN": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
-  "ecos:FLOW_FOREIGN_NET": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}",
-  "ecos:BOP_PORTFOLIO_LIAB": "fail: {'RESULT': {'CODE': 'NETWORK', 'MESSAGE': 'ECOS 연결 연속 실패로 건너뜀'}}"
+  "ecos:KRW_per_USD": 6668,
+  "ecos:KRW_per_CNY": 2693,
+  "ecos:KRW_per_100JPY": 6668,
+  "ecos:KRW_per_TWD": 2942,
+  "ecos:KTB3Y": 6668,
+  "ecos:BASE_RATE": 7027,
+  "ecos:BOP_CURRENT_ACCOUNT": 322,
+  "ecos:BOP_EXPORTS": 322,
+  "ecos:OHLC_OPEN": 6653,
+  "ecos:OHLC_HIGH": 6652,
+  "ecos:OHLC_LOW": 6652,
+  "ecos:OHLC_CLOSE1530": 6653,
+  "ecos:OHLC_CLOSE_FULL": 601,
+  "ecos:POLICY_US": 322,
+  "ecos:POLICY_JP": 122,
+  "ecos:POLICY_CN": 322,
+  "ecos:FLOW_FOREIGN_NET": 274,
+  "ecos:BOP_PORTFOLIO_LIAB": 322
  },
  "yahoo": {
-  "yahoo:USDKRW": 5971,
-  "yahoo:USDJPY": 6211,
-  "yahoo:USDCNY": 6063,
-  "yahoo:USDTWD": 5478,
-  "yahoo:EURUSD": 5973,
-  "yahoo:GBPUSD": 5985,
-  "yahoo:AUDUSD": 5349,
-  "yahoo:USDCAD": 6041,
-  "yahoo:USDCHF": 6039,
-  "yahoo:USDSEK": 6059,
-  "yahoo:KOSPI": 5901,
-  "yahoo:DXY": 6037,
-  "yahoo:UST10Y": 6016,
-  "yahoo:UST5Y": 6016,
-  "yahoo:VIX": 6025,
-  "yahoo:WTI": 6015
+  "yahoo:USDKRW": 5972,
+  "yahoo:USDJPY": 6212,
+  "yahoo:USDCNY": 6064,
+  "yahoo:USDTWD": 5479,
+  "yahoo:EURUSD": 5974,
+  "yahoo:GBPUSD": 5986,
+  "yahoo:AUDUSD": 5350,
+  "yahoo:USDCAD": 6042,
+  "yahoo:USDCHF": 6040,
+  "yahoo:USDSEK": 6060,
+  "yahoo:KOSPI": 5902,
+  "yahoo:DXY": 6038,
+  "yahoo:UST10Y": 6017,
+  "yahoo:UST5Y": 6017,
+  "yahoo:VIX": 6026,
+  "yahoo:WTI": 6016
  },
  "gpr": {
   "gpr:GPRD": 10940
  },
  "naver": {
   "ok": true,
-  "received": 1591,
-  "kept": 15167,
+  "received": 1557,
+  "kept": 15165,
   "errors": []
  },
  "ai": {
   "ok": true,
-  "added": 135,
-  "calls": 14,
-  "tokens_in": 11004,
-  "tokens_out": 31726
+  "added": 167,
+  "calls": 18,
+  "tokens_in": 14030,
+  "tokens_out": 43380
  },
  "reports": {
   "ok": true,
-  "added": 2
+  "added": 0
  }
 }
