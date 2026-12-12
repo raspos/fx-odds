@@ -134,3 +134,4 @@
 {"id": "98d148752057", "is_forecast": true, "institution": "바클레이즈", "summary": "기업 달러 매도에 원화 강세 지속", "forecasts": [{"target_key": "2027-END", "target_label": "내년말", "low": 1230, "high": 1230, "view": "krw_strong"}], "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-08T17:53+09:00"}
 {"id": "5185fdd3d294", "is_forecast": false, "institution": "", "summary": "", "forecasts": [], "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-09T17:21+09:00"}
 {"id": "c7b5efbc03be", "is_forecast": false, "institution": "", "summary": "", "forecasts": [], "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-09T17:21+09:00"}
+{"id": "313c70258baa", "is_forecast": true, "institution": "하나銀", "summary": "하나銀, 내년 환율 하단 1,250원 가능", "forecasts": [{"target_key": "2027-END", "target_label": "내년", "low": 1250, "high": 1250, "view": "krw_strong"}], "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-12T16:30+09:00"}
