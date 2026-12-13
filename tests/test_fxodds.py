@@ -448,3 +448,10 @@ def test_live_scorecard_evaluation_rules():
     assert a["status"] == "평가" and a["eval_date"] == "2026-10-02"        # 일요일 목표 -> 직전 거래일(금) 값으로 평가
     assert a["realized"] == 1310.0 and a["in80"] is True and a["in50"] is False and a["side"] == "구간 안"   # 1310 은 80% 구간(1290~1312) 안, 50%(1295~1305) 밖
     assert b["status"] == "대기" and out["n_eval"] == 1 and out["note_small"] is True
+
+
+def test_bank_abbreviation_is_not_merged_into_securities_firm():
+    import reports
+    assert reports.canon_institution("하나銀") == "하나은행" and reports.canon_institution("하나證") == "하나증권"
+    assert reports.canon_institution("신한은행") == "신한은행" and reports.canon_institution("신한투자증권") == "신한투자증권"
+    assert reports.canon_institution("부산銀") == "부산은행" and reports.INST.search("부산銀")
