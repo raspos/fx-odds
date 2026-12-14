@@ -1,26 +1,56 @@
 name: quote
 on:
   schedule:
-    - cron: "*/20 0-7 * * 1-5"   # 평일 09:00~16:40 KST, 20분마다. GitHub 스케줄은 밀리거나 건너뛸 수 있어(10분 주기는 특히 자주 빠짐) 보장되지 않는다
-  workflow_dispatch: {}
+    - cron: "*/20 0-7 * * 1-5" # 평일 09:00~16:40 KST
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      resume:
+        description: "허가 및 공급자 제한 해제 확인 후 호가 수집 재개"
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
-  group: quote
-  cancel-in-progress: true
+  group: fx-quote
+  cancel-in-progress: false
 jobs:
   quote:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: quote
+          path: market
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install requests
-      - name: 호가 수집 (실패하면 기존 값을 그대로 둔다)
-        run: python py/quote.py quote.json
-      - name: quote 브랜치에 한 커밋으로 덮어쓰기 (이력을 쌓지 않는다)
+      - run: python -m pip install requests
+      - name: Check timestamp and collect at most once per slot
+        id: quote
+        env:
+          RESUME: ${{ inputs.resume || false }}
+        run: python py/quote.py market/quote.json
+      - name: Preserve prior commits and write validated changes
+        working-directory: market
         run: |
-          mkdir q && cp quote.json q/ && cd q
-          git init -q -b quote && git config user.name fx-odds-bot && git config user.email bot@users.noreply.github.com
-          git add quote.json && git commit -q -m "quote"
-          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" quote
+          git config user.name fx-odds-bot
+          git config user.email bot@users.noreply.github.com
+          git add -- quote.json
+          if test -f quote-status.json; then git add -- quote-status.json; fi
+          if ! git diff --cached --quiet; then
+            git commit -m "quote: ${{ steps.quote.outputs.result }} $GITHUB_RUN_ID"
+            git push origin HEAD:quote
+          fi
+          test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/quote | cut -f1)"
+          echo "### KRW=X · ${{ steps.quote.outputs.result }}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Alert on provider lock
+        if: steps.quote.outputs.result == 'ACCESS_RESTRICTED'
+        run: |
+          echo "::error::Quote source blocked. Confirm permission and cooldown before manual resume."
+          exit 1

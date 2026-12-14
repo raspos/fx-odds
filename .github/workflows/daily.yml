@@ -59,17 +59,8 @@ jobs:
           git config user.name "fx-odds-bot"; git config user.email "bot@users.noreply.github.com"
           git add data/fx.sqlite data/live_forecasts.csv data/fetch_status.json data/news.jsonl data/npi_log.csv data/snapshots.csv data/ai_news.jsonl data/ai_usage.csv data/fx_reports2.jsonl data/ai_comment.jsonl
           git diff --cached --quiet || git commit -m "data: daily update $(date -u +%F)"
-          git pull --rebase -X theirs origin main   # main 이 앞서가면 이 실행이 새로 만든 데이터(바이너리 DB 포함)를 우선해 충돌 없이 얹는다
+          git pull --rebase origin main   # 충돌 시 배포 중지
           git push
-      - name: 시장 호가도 함께 갱신 (daily 수집 실행마다 한 번)
-        if: env.FULL == 'true'
-        continue-on-error: true
-        run: |
-          python py/quote.py quote.json
-          mkdir q && cp quote.json q/ && cd q
-          git init -q -b quote && git config user.name fx-odds-bot && git config user.email bot@users.noreply.github.com
-          git add quote.json && git commit -q -m "quote"
-          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" quote
       - uses: actions/upload-pages-artifact@v3
         with: { path: web/dist }
   deploy:
@@ -79,3 +70,7 @@ jobs:
     steps:
       - id: d
         uses: actions/deploy-pages@v4
+  market:
+    needs: update
+    if: github.event_name != 'push' && !inputs.repair_flows
+    uses: ./.github/workflows/quote.yml

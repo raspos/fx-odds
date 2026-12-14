@@ -1,36 +1,117 @@
-"""시장 호가(참고) 한 줄 수집: Yahoo Finance KRW=X 최근 호가. 비공식·지연 시세이며 전망의 기준값(ECOS 매매기준율)과 다르다.
-출력: JSON 한 줄(stdout) 또는 파일. 실패하면 종료코드 1(기존 값을 덮어쓰지 않도록)."""
-import json, sys, time
+"""Supplementary delayed KRW=X quote. The official ECOS series is independent."""
 from datetime import datetime, timedelta, timezone
+import json
+import math
+import os
+from pathlib import Path
+import sys
+import time
+
 import requests
 
 KST = timezone(timedelta(hours=9))
+URL = "https://query2.finance.yahoo.com/v8/finance/chart/KRW=X"
+SOURCE = "Yahoo Finance KRW=X(비공식·지연)"
 
 
-def fetch() -> dict:
-    last = None
-    for host in ("query2", "query1", "query2"):
+class Restricted(Exception):
+    pass
+
+
+def fetch():
+    for attempt in range(2):
         try:
-            r = requests.get(f"https://{host}.finance.yahoo.com/v8/finance/chart/KRW=X", params={"range": "1d", "interval": "5m"},
-                             headers={"User-Agent": "Mozilla/5.0 (fx-odds quote)"}, timeout=30)
-            if r.status_code != 200:
-                last = r.status_code; time.sleep(3); continue
-            m = r.json()["chart"]["result"][0]["meta"]
-            price, t = float(m["regularMarketPrice"]), int(m["regularMarketTime"])
-            if not (800 < price < 2500):
-                raise ValueError("범위 밖")
-            tk = datetime.fromtimestamp(t, KST)
-            return {"price": round(price, 2), "time": tk.isoformat(timespec="minutes"), "source": "Yahoo Finance KRW=X(비공식·지연)",
-                    "fetched": datetime.now(KST).isoformat(timespec="minutes")}
-        except Exception as e:
-            last = type(e).__name__; time.sleep(3)
-    raise SystemExit(f"quote 실패: {last}")
+            r = requests.get(URL, params={"range": "1d", "interval": "5m"},
+                             headers={"User-Agent": "Mozilla/5.0 (fx-odds quote)"},
+                             timeout=(8, 20), allow_redirects=False)
+        except requests.exceptions.SSLError:
+            raise
+        except (requests.Timeout, requests.ConnectionError):
+            if attempt:
+                raise
+            time.sleep(3)
+            continue
+        if r.status_code in (401, 403, 429):
+            raise Restricted(r.status_code)
+        if not attempt and r.status_code in (502, 503, 504) and "Retry-After" not in r.headers:
+            time.sleep(3)
+            continue
+        if r.status_code != 200:
+            raise ValueError("unexpected HTTP status")
+        m = r.json()["chart"]["result"][0]["meta"]
+        if m["symbol"] != "KRW=X" or m["currency"] != "KRW":
+            raise ValueError("unexpected instrument")
+        price, ts = m["regularMarketPrice"], m["regularMarketTime"]
+        if (type(price) not in (int, float) or not math.isfinite(price)
+                or not 800 < price < 2500 or type(ts) is not int):
+            raise ValueError("quote requires review")
+        return round(price, 2), datetime.fromtimestamp(ts, KST)
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf8")) if path.exists() else {}
+
+
+def write(path, doc):
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(doc, ensure_ascii=False) + "\n", encoding="utf8")
+    temp.replace(path)
+
+
+def timestamp(value):
+    stamp = datetime.fromisoformat(value)
+    if stamp.tzinfo is None:
+        raise ValueError("missing timezone")
+    return stamp.astimezone(KST)
+
+
+def collect(path, now, resume=False):
+    status_path = path.with_name("quote-status.json")
+    status = read_json(status_path)
+    if status_path.exists() and type(status.get("blocked")) is not bool:
+        raise ValueError("invalid provider lock")
+    if status.get("blocked") and resume is not True:
+        return "SOURCE_BLOCKED"
+    if now.weekday() >= 5 or not 9 <= now.hour < 17:
+        return "OUTSIDE_COLLECTION_WINDOW"
+    current = read_json(path)
+    start = now.replace(minute=now.minute // 20 * 20, second=0, microsecond=0)
+    if current and timestamp(current["fetched"]) >= start:
+        return "ALREADY_CHECKED"
+    run = {"run": os.getenv("GITHUB_RUN_ID"), "commit": os.getenv("GITHUB_SHA"),
+           "checkedAt": now.isoformat(timespec="seconds")}
+    try:
+        price, at = fetch()
+    except Restricted as e:
+        write(status_path, {**run, "blocked": True, "http": e.args[0]})
+        return "ACCESS_RESTRICTED"
+    if at > now + timedelta(minutes=2):
+        raise ValueError("future quote")
+    previous = timestamp(current["time"]) if current else None
+    minute = at.replace(second=0, microsecond=0)
+    if previous and minute == previous and current["price"] != price:
+        raise ValueError("conflicting quote within published minute")
+    if (previous and minute <= previous) or now - at > timedelta(minutes=40):
+        if resume is True and status.get("blocked"):
+            write(status_path, {**run, "blocked": False, "result": "NO_NEW_QUOTE"})
+        return "NO_NEW_QUOTE"
+    write(path, {"price": price, "time": at.isoformat(timespec="minutes"), "source": SOURCE,
+                 "fetched": now.isoformat(timespec="minutes"), **run})
+    if resume is True and status.get("blocked"):
+        write(status_path, {**run, "blocked": False, "result": "UPDATED"})
+    return "UPDATED"
 
 
 if __name__ == "__main__":
-    q = fetch()
-    out = sys.argv[1] if len(sys.argv) > 1 else None
-    s = json.dumps(q, ensure_ascii=False)
-    if out:
-        open(out, "w", encoding="utf-8").write(s)
-    print(s)
+    if len(sys.argv) != 2:
+        raise SystemExit("usage: quote.py path/to/quote.json")
+    try:
+        result = collect(Path(sys.argv[1]), datetime.now(KST), os.getenv("RESUME") == "true")
+    except Exception as exc:
+        raise SystemExit(f"quote validation failed: {type(exc).__name__}") from None
+    print(result)
+    if os.getenv("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf8") as out:
+            print(f"result={result}", file=out)
+    elif result in {"ACCESS_RESTRICTED", "SOURCE_BLOCKED"}:
+        sys.exit(1)
