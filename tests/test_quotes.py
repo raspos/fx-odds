@@ -80,3 +80,16 @@ def test_malformed_lock_and_string_input_fail_closed(tmp_path, get):
     q.write(status, {"blocked": True})
     assert q.collect(path, NOW, resume="false") == "SOURCE_BLOCKED"
     get.assert_not_called()
+
+def test_unchanged_delayed_quote_consumes_slot_without_touching_hold(tmp_path, get):
+    path = tmp_path / "quote.json"
+    lock = tmp_path / "quote-status.json"
+    assert q.collect(path, NOW) == "UPDATED"
+    snapshot = path.read_bytes()
+    assert q.collect(path, NOW + timedelta(minutes=20)) == "NO_NEW_QUOTE"
+    assert q.collect(path, NOW + timedelta(minutes=25)) == "ALREADY_CHECKED"
+    assert get.call_count == 2
+    assert path.read_bytes() == snapshot and not lock.exists()
+    q.write(lock, {"blocked": True})
+    assert q.collect(path, NOW + timedelta(minutes=26)) == "SOURCE_BLOCKED"
+    assert get.call_count == 2

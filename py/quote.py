@@ -76,6 +76,12 @@ def collect(path, now, resume=False):
         return "OUTSIDE_COLLECTION_WINDOW"
     current = read_json(path)
     start = now.replace(minute=now.minute // 20 * 20, second=0, microsecond=0)
+    # A valid unchanged response consumes the slot too. Keep this separate from
+    # the provider lock and from the last published market observation.
+    no_change_path = path.with_name("quote-no-change.json")
+    no_change = read_json(no_change_path)
+    if no_change and timestamp(no_change["checkedAt"]) >= start:
+        return "ALREADY_CHECKED"
     if current and timestamp(current["fetched"]) >= start:
         return "ALREADY_CHECKED"
     run = {"run": os.getenv("GITHUB_RUN_ID"), "commit": os.getenv("GITHUB_SHA"),
@@ -94,6 +100,7 @@ def collect(path, now, resume=False):
     if (previous and minute <= previous) or now - at > timedelta(minutes=40):
         if resume is True and status.get("blocked"):
             write(status_path, {**run, "blocked": False, "result": "NO_NEW_QUOTE"})
+        write(no_change_path, {**run, "result": "NO_NEW_QUOTE"})
         return "NO_NEW_QUOTE"
     write(path, {"price": price, "time": at.isoformat(timespec="minutes"), "source": SOURCE,
                  "fetched": now.isoformat(timespec="minutes"), **run})
