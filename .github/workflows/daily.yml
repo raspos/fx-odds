@@ -17,6 +17,7 @@ on:
         type: boolean
         default: false
 permissions:
+  actions: read
   contents: write
   pages: write
   id-token: write
@@ -69,6 +70,13 @@ jobs:
       - name: 분석만 (저장된 데이터·백테스트 캐시 사용, 수집 없음)
         if: github.event_name == 'push'
         run: python py/build.py --skip-bt --no-live
+      - name: DATA TRACE 최초 적용 · 직전 공개 데이터와 전망 보존
+        if: github.event_name == 'push' && github.event.before == '18d10afaeca1f07508193e89fc2e4db6d98d31db'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49553237417 -R "$GITHUB_REPOSITORY" -n github-pages -D "$RUNNER_TEMP/previous"
+          python tools/retain_pages_data.py "$RUNNER_TEMP/previous/artifact.tar" web/public/data
       - name: DATA TRACE · ECOS 재조회, 독립 재계산 및 과거 원장 검사
         id: trace
         if: ${{ !inputs.official_only || steps.official.outputs.changed == 'true' }}

@@ -72,9 +72,9 @@ with sync_playwright() as pw:
                     assert label in text, label
                 assert f"{latest['spot']:,.2f}" in text
                 downloads = []
-                for text in ("계산 근거 내려받기", "원자료 내려받기"):
+                for download_label in ("계산 근거 내려받기", "원자료 내려받기"):
                     with page.expect_download() as dl:
-                        dialog.get_by_text(text).click()
+                        dialog.get_by_text(download_label).click()
                     downloads.append(dl.value.path().read_bytes())
                 proof = json.loads(downloads[0])
                 evidence = json.loads(downloads[1])
