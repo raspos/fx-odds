@@ -117,3 +117,30 @@ table.t th { font-weight: 500; font-size: 11.5px; text-transform: none; }
 table.t tbody tr:hover { background: var(--surface-2); }
 input[type="date"], select { border-radius: 6px; }
 @media (max-width: 640px) { .card, .tile { border-radius: 8px; } }
+
+/* DATA TRACE: 기존 타일 안에서 상세 근거만 별도로 연다. */
+.trace-link, .trace a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+.trace-link { min-height: 44px; margin-block: -7px; font-size: 12px; font-weight: 600; }
+.trace-link:hover, .trace a:hover { color: var(--ink); }
+body:has(dialog.trace[open]) { overflow: hidden; }
+dialog.trace {
+  margin: auto; padding: 0; width: min(620px, 94vw); max-height: 90dvh;
+  overscroll-behavior: contain; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px;
+  font-size: 14px; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere;
+}
+.trace::backdrop { background: rgb(0 0 0 / .45); }
+.trace form { background: var(--surface); border-bottom: 1px solid var(--line); z-index: 1; }
+.trace a { display: inline-flex; align-items: center; min-height: 44px; }
+.trace h3 { margin: 16px 0 4px; font-size: 16px; font-weight: 700; }
+.trace summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+.trace p, .trace small { font-size: 13px; color: var(--ink-2); }
+.trace table { margin-top: 8px; width: 100%; font-size: 13px; }
+.trace th, .trace td { text-align: right; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.trace th { font-weight: 500; }
+.trace th:first-child { text-align: left; padding-left: 0; }
+.trace thead { color: var(--ink-2); }
+.trace td { white-space: nowrap; font-weight: 600; }
+.trace-input { padding: 8px 0; border-top: 1px solid var(--line); }
+@media (max-width: 390px) { .trace table, .trace small { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .trace summary::before { transition: none; } }

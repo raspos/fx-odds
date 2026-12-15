@@ -1,6 +1,8 @@
 # FX워치 갱신 체크리스트
 
-현재 `.github/workflows/daily.yml`의 예약은 매일 09:00 KST(UTC `0 0 * * *`, 주말 포함) 전체 수집·분석·배포 1회다. `quote.yml`은 평일 09:00~16:40 KST(UTC `*/20 0-7 * * 1-5`)에 20분 간격으로 참고 호가만 `quote` 브랜치에 게시하며 Pages를 다시 빌드하지 않는다. `daily` 전체 실행도 호가를 한 번 갱신한다. 코드 push는 저장 자료로 분석·배포하며 수집하지 않는다(README·docs만 바꾸면 실행 제외).
+현재 `.github/workflows/daily.yml`의 예약은 매일 09:00 KST(UTC `0 0 * * *`, 주말 포함) 전체 수집·분석·배포 1회다. `quote.yml`은 평일 09:00~16:40 KST(UTC `*/20 0-7 * * 1-5`)에 20분 간격으로 참고 호가만 `quote` 브랜치에 게시하며 Pages를 다시 빌드하지 않는다. `daily` 전체 실행도 호가를 한 번 갱신한다. main 코드 push는 저장 자료로 분석하고 ECOS 검증 조회만 수행한다(README·docs만 바꾸면 실행 제외).
+
+모든 신규 Pages 발행 전에 [DATA TRACE](DATA_TRACE.md)가 네 환율을 대조한다. 공식 환율 전용·월별 복구도 동일하다. 실패 시 `trace-status` 브랜치의 `status.json`과 마지막 공개 기준일을 확인한다. 검증 단계 오류는 원자료와 공개 수치부터 확인하고 [정정 정책](TRACE_CORRECTIONS.md)에 따라 처리한다.
 
 [GitHub 공식 문서](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)는 예약 지연·누락 가능성을 명시한다. 예약 시각과 실행의 `created_at`·`run_started_at`·종료 시각, **'갱신' 시각과 자료 기준일**을 구분한다. 실행 목록에 없는 예약을 수집 실패로 단정하지 않는다. 복구 전 queued·in_progress·pending 등 진행 중인 실행이 없는지 확인하고, `daily`가 이미 오늘 성공했으면 호가 지연 때문에 전체 수집을 반복하지 않는다. 필요한 워크플로만 Actions → **Run workflow**로 새 실행한다(Re-run 아님).
 

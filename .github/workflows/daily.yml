@@ -1,7 +1,7 @@
 name: daily
 on:
   push:
-    branches: [main]            # 코드를 푸시하면 자동 배포(수집·백테스트 없이 저장된 데이터로 빠르게). 봇의 데이터 커밋은 GITHUB_TOKEN 이라 다시 트리거하지 않는다
+    branches: [main]            # 저장 데이터 분석 후 ECOS와 대조. 봇 커밋은 다시 트리거하지 않는다.
     paths-ignore: ["README.md", "docs/**"]
   schedule:
     # DataBREW CONTROL 에서 변경(UTC)
@@ -23,11 +23,13 @@ permissions:
 concurrency: daily
 jobs:
   update:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
-      FULL: ${{ github.event_name != 'push' && !inputs.official_only }}   # push 면 false: 수집·백테스트 재계산을 건너뛴다
+      FULL: ${{ github.event_name != 'push' && !inputs.official_only }}
     outputs:
       publish: ${{ !inputs.official_only || steps.official.outputs.changed == 'true' }}
+      gate: ${{ steps.trace.outcome }}
     steps:
       - if: inputs.official_only && (inputs.repair_flows || github.ref != 'refs/heads/main')
         run: exit 1
@@ -67,19 +69,44 @@ jobs:
       - name: 분석만 (저장된 데이터·백테스트 캐시 사용, 수집 없음)
         if: github.event_name == 'push'
         run: python py/build.py --skip-bt --no-live
+      - name: DATA TRACE · ECOS 재조회, 독립 재계산 및 과거 원장 검사
+        id: trace
+        if: ${{ !inputs.official_only || steps.official.outputs.changed == 'true' }}
+        env:
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+        run: python py/publish_trace.py ${{ env.FULL == 'true' && !inputs.repair_flows && '--full' || '' }}
+      - name: 생성된 전망·시계열 회귀 테스트
+        if: steps.trace.outcome == 'success'
+        run: python -m pytest tests/test_fxodds.py -q -W ignore
       - uses: actions/setup-node@v4
         if: ${{ !inputs.official_only || steps.official.outputs.changed == 'true' }}
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci && npm run build
         if: ${{ !inputs.official_only || steps.official.outputs.changed == 'true' }}
         working-directory: web
+      - name: 최종 배포 파일 재검증
+        if: steps.trace.outcome == 'success'
+        run: |
+          for name in latest series trace trace-raw trace-status; do
+            cmp "web/public/data/$name.json" "web/dist/data/$name.json"
+          done
+          python py/verify_fx.py web/dist/data/trace.json web/dist/data/trace-raw.json
+          git fetch origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)"
+      - uses: actions/upload-artifact@v4
+        if: steps.trace.outcome == 'success'
+        with:
+          name: trace-release
+          path: web/dist/data/trace*.json
+          if-no-files-found: error
+          retention-days: 1
       - name: 데이터·실시간 예측 기록 커밋 (덮어쓰기 없이 추가만)
         if: env.FULL == 'true'
         run: |
           git config user.name "fx-odds-bot"; git config user.email "bot@users.noreply.github.com"
           git add data/fx.sqlite data/live_forecasts.csv data/fetch_status.json data/news.jsonl data/npi_log.csv data/snapshots.csv data/ai_news.jsonl data/ai_usage.csv data/fx_reports2.jsonl data/ai_comment.jsonl
           git diff --cached --quiet || git commit -m "data: daily update $(date -u +%F)"
-          git pull --rebase origin main   # 충돌 시 배포 중지
+          # 검증 이후 main이 바뀌면 push가 실패해야 한다.
           git push
       - name: 공식 환율 원장 커밋
         if: steps.official.outputs.changed == 'true'
@@ -103,3 +130,43 @@ jobs:
     needs: update
     if: github.event_name != 'push' && !inputs.repair_flows && !inputs.official_only
     uses: ./.github/workflows/quote.yml
+  trace-status:
+    needs: [update, deploy]
+    if: >-
+      always() && github.ref == 'refs/heads/main' &&
+      (needs.deploy.result == 'success' || needs.update.result == 'failure' || needs.deploy.result == 'failure')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/download-artifact@v4
+        if: needs.deploy.result == 'success'
+        with:
+          name: trace-release
+          path: ${{ runner.temp }}/release
+      - name: 검증 상태 기록 · 실패 시 직전 공개본 유지
+        env:
+          ERROR_CODE: ${{ needs.update.outputs.gate == 'failure' && 'TRACE_BLOCKED' || needs.update.result == 'failure' && 'UPDATE_FAILED' || needs.deploy.result == 'failure' && 'DEPLOY_FAILED' || '' }}
+        run: |
+          state="$RUNNER_TEMP/trace-state"
+          mkdir "$state"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/status-index"
+          parent=()
+          remote=$(git ls-remote --heads origin refs/heads/trace-status)
+          if [[ -n "$remote" ]]; then
+            git fetch origin refs/heads/trace-status
+            parent=(-p "$(git rev-parse FETCH_HEAD)")
+            git read-tree FETCH_HEAD
+            git show FETCH_HEAD:status.json > "$state/status.json"
+          fi
+          python py/trace_status.py "$state" "$RUNNER_TEMP/release" "$ERROR_CODE"
+          git --work-tree="$state" add -- status.json
+          if [[ -z "$ERROR_CODE" ]]; then
+            git --work-tree="$state" add -- trace.json trace-raw.json
+          fi
+          git config user.name fx-odds-bot
+          git config user.email bot@users.noreply.github.com
+          commit=$(git commit-tree "$(git write-tree)" "${parent[@]}" -m "DATA TRACE $GITHUB_RUN_ID")
+          git push origin "$commit:refs/heads/trace-status"

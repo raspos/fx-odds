@@ -20,7 +20,12 @@ export default function Volatility({ V }: { V: J }) {
   const xAxis = (d: string[]) => ({ type: "category", data: d, axisLabel: { color: P.ink3 }, axisLine: { lineStyle: { color: P.line } } });
   const yAxis = (name: string, extra: J = {}) => ({ type: "value", name, nameTextStyle: { color: P.ink3 }, axisLabel: { color: P.ink3 }, splitLine: { lineStyle: { color: P.line } }, scale: true, ...extra });
 
-  const o1 = useMemo(() => ({ ...base, legend: undefined, tooltip: { trigger: "axis", axisPointer: { type: "cross" } }, xAxis: xAxis(V.ohlc_recent.dates), yAxis: yAxis("원/달러"),
+  const o1 = useMemo(() => ({ ...base, legend: undefined, tooltip: { trigger: "axis", axisPointer: { type: "cross" },
+    renderMode: "richText", confine: true, formatter: ([point]: J[]) => {
+      const i = point.dataIndex, s = V.ohlc_recent;
+      return [s.dates[i], `시가 ${fmt(s.O[i], 1)}원`, `고가 ${fmt(s.H[i], 1)}원`,
+        `저가 ${fmt(s.L[i], 1)}원`, `15:30 종가 ${fmt(s.C[i], 1)}원`].join("\n");
+    } }, xAxis: xAxis(V.ohlc_recent.dates), yAxis: yAxis("원/달러"),
     series: [{ type: "candlestick", data: V.ohlc_recent.dates.map((_: string, i: number) => [V.ohlc_recent.O[i], V.ohlc_recent.C[i], V.ohlc_recent.L[i], V.ohlc_recent.H[i]]),
       itemStyle: { color: P.up, color0: P.down, borderColor: P.up, borderColor0: P.down } }], dataZoom: [{ type: "inside" }] }), [V, P]);
   const o2 = useMemo(() => ({ ...base, legend: undefined, xAxis: xAxis(V.range_1y.dates), yAxis: yAxis("일중 변동폭(원)", { scale: false }),
@@ -50,7 +55,7 @@ export default function Volatility({ V }: { V: J }) {
           <span className="num">최근 완결 세션 {L.date} · 이용 가능 {V.available_at} · {L.regime}</span>
         </div>
         <div className="tiles">
-          <Tile k="최신 일중 최고가" v={`${fmt(L.H, 1)}`} s={`시가 ${fmt(L.O, 1)} · 종가 ${fmt(L.C, 1)}`} />
+          <Tile k="최신 일중 최고가" v={`${fmt(L.H, 1)}`} s={`시가 ${fmt(L.O, 1)} · 15:30 종가 ${fmt(L.C, 1)}`} />
           <Tile k="최신 일중 최저가" v={`${fmt(L.L, 1)}`} s="원/달러" />
           <Tile k="일중 변동폭(원)" v={`${fmt(L.range_won, 1)}원`} s={`5·20·60일 평균 ${fmt(L.avg5, 1)} · ${fmt(L.avg20, 1)} · ${fmt(L.avg60, 1)}`} />
           <Tile k="일중 변동률" v={`${fmt(L.range_pct, 2)}%`} s={`20일 파킨슨 ${fmt(L.park20_daily_pct, 2)}%/일 · 연율 ${fmt(L.park20_ann_pct, 1)}%`} />
@@ -103,7 +108,9 @@ export default function Volatility({ V }: { V: J }) {
         </details>
       </div>
 
-      <div className="card p-4 sm:p-5"><h3>① 일별 시가·고가·저가·종가 (최근 120세션)</h3><EChart option={o1} height={280} /><Src V={V} /></div>
+      <div className="card p-4 sm:p-5"><h3>① 일별 시가·고가·저가·15:30 종가 (최근 120세션)</h3>
+        <p className="text-[12px]" style={{ color: "var(--ink-2)" }}>종가는 서울 외환시장 15시 30분 기준입니다. 고가와 저가에는 연장 거래가 포함될 수 있습니다.</p>
+        <EChart option={o1} height={280} /><Src V={V} /></div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="card p-4 sm:p-5"><h3>② 최근 1년 일중 변동폭</h3><EChart option={o2} height={240} /><Src V={V} /></div>
         <div className="card p-4 sm:p-5"><h3>③ 5·20·60일 평균 변동폭</h3><EChart option={o3} height={240} /><Src V={V} /></div>

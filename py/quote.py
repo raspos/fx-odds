@@ -43,7 +43,7 @@ def fetch():
             raise ValueError("unexpected instrument")
         price, ts = m["regularMarketPrice"], m["regularMarketTime"]
         if (type(price) not in (int, float) or not math.isfinite(price)
-                or not 800 < price < 2500 or type(ts) is not int):
+                or price <= 0 or type(ts) is not int):
             raise ValueError("quote requires review")
         return round(price, 2), datetime.fromtimestamp(ts, KST)
 

@@ -10,6 +10,7 @@ import { TrendLines } from "./components/TrendLines";
 import { Pressure } from "./components/Pressure";
 import { News } from "./components/News";
 import Volatility from "./components/Volatility";
+import { DataTrace, useDataTrace } from "./components/DataTrace";
 
 const FILES = ["latest", "series", "scorecard", "radar", "history", "meta", "fpi", "events", "news", "reports", "vol", "features", "live", "snapshots"] as const;
 
@@ -54,13 +55,23 @@ function ago(iso: string) {
 }
 const mdhm = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))} ${iso.slice(11, 16)}`;
 
+function marketQuote(q: J) {
+  if (!Number.isFinite(q?.price) || q.price <= 0 || typeof q.time !== "string"
+      || !/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:\d\d)$/.test(q.time)) return null;
+  const at = Date.parse(q.time);
+  if (!Number.isFinite(at) || at > Date.now() + 2 * 60000) return null;
+  const time = new Date(at).toLocaleString("sv-SE", { timeZone: "Asia/Seoul" });
+  return { price: q.price as number, at, label: time.slice(5, 16).replace("-", "/") };
+}
+
 export default function App() {
   const [D, setD] = useState<Record<string, J> | null>(null);
   const [err, setErr] = useState("");
   const [asOf, setAsOf] = useState<string | null>(null);
-  const [quote, setQuote] = useState<J>(null);
+  const [quote, setQuote] = useState<ReturnType<typeof marketQuote>>(null);
+  const { trace, delayed } = useDataTrace(D?.latest);
   useEffect(() => {  // 시장 시세(참고): quote 브랜치의 한 파일. 실패해도 화면은 정상 동작한다
-    fetch("https://raw.githubusercontent.com/raspos/fx-odds/quote/quote.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then(setQuote).catch(() => {});
+    fetch("https://raw.githubusercontent.com/raspos/fx-odds/quote/quote.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then(marketQuote).then(setQuote).catch(() => {});
   }, []);
   const [tab, setTab] = useState<string>(() => (location.hash.slice(1) || "s1"));
   useEffect(() => { location.hash = tab; }, [tab]);
@@ -82,7 +93,7 @@ export default function App() {
   if (!D) return <div className="p-8" style={{ color: "var(--ink-3)" }}>불러오는 중…</div>;
   const L = D.latest, M = D.meta;
   const first = hist[0]?.d, last = L.base_date;
-  const up = L.change >= 0;
+  const qOld = quote && Date.now() - quote.at > 40 * 60000;
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-24 sm:px-6">
@@ -128,12 +139,15 @@ export default function App() {
         const fxv = D.vol ? (histMode ? at(D.vol.fxvi_3y.dates, D.vol.fxvi_3y.fxvi) : D.vol.latest.fxvi) : null;
         const rng = D.vol && !histMode ? D.vol.latest.range_won : null;
         const dim = { color: "var(--ink-3)" };
-        const qOld = quote && quote.time ? (Date.now() - new Date(quote.time).getTime()) > 40 * 60000 : false;
         return (<div className="tiles">
           <div className="tile main"><div className="k">{d0} 원/달러 매매기준율</div>
-            <div className="v">{fmt(histMode ? entry.spot : L.spot, 1)}<small>원</small></div>
-            <div className="s">{histMode ? "과거 자료 재계산" : <span style={{ color: L.change >= 0 ? "var(--up)" : "var(--down)" }}>{L.change >= 0 ? "▲" : "▼"} {sgn(L.change, 1)}원 ({sgn(L.change_pct, 2)}%) 전 거래일 대비</span>}</div>
-            {!histMode && quote && quote.price && <div className="s live">참고 시세 <b className="num">{fmt(quote.price, 1)}</b>원 · {quote.time.slice(5, 10).replace("-", "/")} {quote.time.slice(11, 16)}{qOld ? " 마지막 시세" : ""}</div>}</div>
+            <div className="flex flex-wrap items-center justify-between gap-x-1">
+              <div className="v">{fmt(histMode ? entry.spot : L.spot, 1)}<small>원</small></div>
+              {!histMode && trace && <DataTrace trace={trace} />}
+            </div>
+            <div className="s">{histMode ? "과거 자료 재계산" : L.change === 0 ? "보합 0.0원 (0.00%) 직전 공표일 대비" :
+              <span style={{ color: L.change > 0 ? "var(--up)" : "var(--down)" }}>{L.change > 0 ? "▲" : "▼"} {sgn(L.change, 1)}원 ({sgn(L.change_pct, 2)}%) 직전 공표일 대비</span>}</div>
+            {!histMode && quote && <div className="s live">Yahoo 장중 참고 시세 <b className="num">{fmt(quote.price, 1)}</b>원 · <span className="whitespace-nowrap">{quote.label}{qOld ? " 마지막 시세" : ""}</span></div>}</div>
           {(["7", "30"] as const).map((h) => {
             const e = histMode ? entry["h" + h] : null; const H = L.horizons[h]; const m = H.models[H.selected];
             const lo = e ? e.q[1] : m.pi80[0], hi = e ? e.q[5] : m.pi80[1], sp = histMode ? entry.spot : L.spot;
@@ -154,6 +168,8 @@ export default function App() {
             <div className="s">{fxv == null ? (histMode ? "당시 자료 없음" : "산출 보류") : `변동성의 역사적 수준${rng != null ? ` · 일중 ${fmt(rng, 1)}원` : ""}`}</div></button>}
         </div>);
       })()}
+      {!histMode && delayed && !M.stale_warning && <div role="status" className="mt-4 rounded-md border p-3 text-sm" style={{ background: "var(--warn-bg)", color: "var(--warn-ink)", borderColor: "var(--warn-line)" }}>
+        <b>환율 갱신 지연</b> · {L.base_date} 기준 자료를 유지하고 있습니다.</div>}
       {M.stale_warning && <div className="mt-4 rounded-lg p-3 text-sm" style={{ background: "var(--warn-bg)", color: "var(--warn-ink)", border: "1px solid var(--warn-line)" }}>
         ⚠ 자료가 {M.stale_days}일 전 기준입니다. 최근 수집이 실패했을 수 있어 이전 정상 데이터를 표시합니다.</div>}
       {M.sources.filter((x: J) => x.stale).map((x: J) => <div key={x.series} className="mt-3 rounded-lg p-3 text-sm" style={{ background: "var(--warn-bg)", color: "var(--warn-ink)", border: "1px solid var(--warn-line)" }}>
@@ -169,7 +185,7 @@ export default function App() {
         {!histMode && <RangeChart S={D.series} L={L}>
           <details className="mt-1"><summary className="cursor-pointer text-[12px] font-semibold" style={{ color: "var(--ink-2)" }}>환율 정의와 출처 (펼치기)</summary>
             <div className="mt-1 text-[12px] leading-relaxed" style={{ color: "var(--ink-3)" }}>
-              {quote && quote.price && <div className="mb-1" style={{ color: "var(--ink-2)" }}>참고 시세 <b className="num">{fmt(quote.price, 1)}원</b> ({quote.time.slice(5, 10).replace("-", "/")} {quote.time.slice(11, 16)} 기준 · Yahoo 지연 시세 · 공식 기준값과 다를 수 있음{(Date.now() - new Date(quote.time).getTime()) > 40 * 60000 ? " · 마지막 시세" : ""})</div>}
+              {quote && <div className="mb-1" style={{ color: "var(--ink-2)" }}>Yahoo 장중 참고 시세 <b className="num">{fmt(quote.price, 1)}원</b> ({quote.label} KST 기준 · 지연 시세 · 공식 기준값과 다를 수 있음{qOld ? " · 마지막 시세" : ""})</div>}
               관측일 <b className="num">{L.base_date}</b> · 한국은행 ECOS · {L.definition}. 매매기준율은 전 영업일의 거래를 반영합니다. 서울 외환시장 주간 종가는 당일 15시 30분의 거래 가격입니다. Yahoo 참고 시세에는 별도의 관측 시각이 표시됩니다. 상승은 달러당 원화값 상승(원화 약세), 하락은 원화 강세입니다.</div></details>
         </RangeChart>}
         {histMode ? (

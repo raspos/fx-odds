@@ -1,0 +1,18 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"databrew DATA TRACE 1.0 — publishing status",
+  "type":"object","additionalProperties":false,
+  "required":["schema_version","project_id","service_type","status","checked_at","base_date","last_success_at","error_code","report_url"],
+  "properties":{
+    "schema_version":{"const":"1.0"},"project_id":{"type":"string","minLength":1},
+    "service_type":{"type":"string","minLength":1},
+    "status":{"enum":["verified","delayed"]},"checked_at":{"type":"string","format":"date-time"},
+    "base_date":{"type":["string","null"],"format":"date"},
+    "last_success_at":{"type":["string","null"],"format":"date-time"},
+    "error_code":{"type":["string","null"],"minLength":1},
+    "report_url":{"type":"string","format":"uri","pattern":"^https://"}
+  },
+  "if":{"properties":{"status":{"const":"verified"}}},
+  "then":{"properties":{"base_date":{"type":"string"},"last_success_at":{"type":"string"},"error_code":{"type":"null"}}},
+  "else":{"properties":{"error_code":{"type":"string"}}}
+}

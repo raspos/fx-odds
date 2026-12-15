@@ -42,6 +42,13 @@ def test_schedule_and_reuse(tmp_path, get):
     assert path.read_bytes() == saved
 
 
+def test_extreme_valid_quote_is_not_clipped(tmp_path, get):
+    get.return_value = response(regularMarketPrice=2650.5)
+    path = tmp_path / "quote.json"
+    assert q.collect(path, NOW) == "UPDATED"
+    assert q.read_json(path)["price"] == 2650.5
+
+
 @pytest.mark.parametrize("code", [401, 403, 429])
 def test_persistent_provider_lock(code, tmp_path, get):
     path = tmp_path / "quote.json"

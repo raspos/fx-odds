@@ -8,3 +8,4 @@ pytest>=8
 xlrd>=2.0
 openpyxl>=3.1
 pyyaml>=6
+jsonschema[format-nongpl]>=4.22,<5

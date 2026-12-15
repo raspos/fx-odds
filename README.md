@@ -4,6 +4,10 @@
 
 > 상승 = 달러당 원화값 상승 = 원화 약세 / 하락 = 원화 강세
 
+## DATA TRACE 1.0
+
+최신 매매기준율 옆에서 환율·증감·원엔 재정환율과 아시아 4개 통화의 연초 대비 가치 변동률·순위를 확인한다. [검증 규격과 재현 방법](docs/DATA_TRACE.md) · [검증 보고서](docs/TRACE_REPORT.md) · [정정 정책](docs/TRACE_CORRECTIONS.md)
+
 ## 구현 상태 (방법론 화면의 구현 상태 표는 빌드 산출물 features.json에서 자동 생성)
 
 | 기능 | 상태 | 비고 |
@@ -61,14 +65,15 @@ cp .env.example .env            # ECOS_API_KEY 입력 (또는 FXODDS_ENV_FILE=�
 python py/fetch.py              # 수집 -> data/fx.sqlite
 python py/build.py              # 백테스트 + 전망 + 레이더 -> web/public/data/*.json (약 2분)
 python py/build.py --skip-bt    # 백테스트 캐시(data/bt.pkl) 재사용
-python -m pytest tests -q       # 21개 자동 검증
+python py/publish_trace.py      # ECOS 별도 대조와 검증 파일 생성
+python -m pytest tests -q       # 산출물과 오류 주입 테스트 포함
 
 # 2) 웹
 cd web && npm install && npm run dev     # http://localhost:5173
 npm run build                              # web/dist (정적 파일)
 ```
 
-하루 1회 배치는 `python py/run_daily.py` (수집 → 분석 → JSON). 수집이 실패하면 이전 정상 데이터로 빌드하고 `meta.json`의 `stale_warning`으로 화면에 경고를 띄운다.
+하루 1회 배치는 `python py/run_daily.py` (수집 → 분석 → JSON). Actions는 기본 산출물 생성 뒤 `python py/publish_trace.py --full`을 실행한다. 필수 환율 또는 검증 오류가 있으면 새 배포를 중단하고 이전 공개 페이지에서 갱신 지연을 표시한다.
 
 ## GitHub Pages 배포
 

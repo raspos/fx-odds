@@ -185,12 +185,10 @@ def main(skip_bt=False, write_live=True, official_only=False):
             new.append({"origin": base.strftime("%Y-%m-%d"), "target_date": h_["target_date"], "horizon": hz, "model": h_["selected"], "spot": spot,
                         "median": m_["median"], "pi50_lo": m_["pi50"][0], "pi50_hi": m_["pi50"][1], "pi80_lo": m_["pi80"][0], "pi80_hi": m_["pi80"][1],
                         "pi90_lo": m_["pi90"][0], "pi90_hi": m_["pi90"][1], "p_up": m_["p_up"], "model_version": BUILD_VERSION, "recorded_at": now_kst().isoformat(timespec="seconds")})
-        out_df = pd.concat([exist, pd.DataFrame(new)], ignore_index=True)
-        out_df["horizon"] = out_df["horizon"].astype(int)
-        if official_only:
-            pd.DataFrame(new, columns=exist.columns).to_csv(live_path, mode="a", header=False, index=False)
-        else:
-            out_df.to_csv(live_path, index=False)
+        # Never reserialize an earlier publication, even when a cell's inferred dtype changes.
+        append = live_path.exists()
+        pd.DataFrame(new, columns=exist.columns if append else None).to_csv(
+            live_path, mode="a", header=not append, index=False)
 
     # ---------- 다운로드 CSV ----------
     dl = bt.copy()
