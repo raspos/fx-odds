@@ -16,6 +16,10 @@ ITEMS = {
 }
 SOURCE = {"name": "한국은행 ECOS · 주요국 통화의 대원화환율", "dataset": "731Y001",
           "url": "https://ecos.bok.or.kr/#/SearchStat"}
+HEADERS = {
+    "columns": ["observation_date", "value_raw", "fetched_at"],
+    "basis": "원/미국달러 매매기준율과 대원화환율 직접 공표값. 원·엔은 100엔 기준. 서울 외환시장 15시 30분 종가 및 장중 참고 시세 제외",
+}
 
 
 def collect(base: date, today: date):
@@ -26,7 +30,8 @@ def collect(base: date, today: date):
     key = os.environ.get("ECOS_API_KEY")
     require(key, "NO_ECOS_KEY")
     start = date(base.year - 1, 12, 22)
-    payload = {"provider": "ECOS", "dataset": "731Y001", "cycle": "D",
+    payload = {"provider": "ECOS", "dataset": "731Y001", "cycle": "D", "base_date": base.isoformat(),
+               **HEADERS,
                "as_of": today.isoformat(), "via": "StatisticSearch", "series": []}
     for item, (name, _) in ITEMS.items():
         url = (f"https://ecos.bok.or.kr/api/StatisticSearch/{key}/json/kr/1/100000/"
@@ -53,6 +58,7 @@ def observations(payload):
     require((payload["provider"], payload["dataset"], payload["cycle"]) ==
             ("ECOS", "731Y001", "D"), "WRONG_BASIS")
     as_of = date.fromisoformat(payload["as_of"])
+    require(all(payload.get(k, v) == v for k, v in HEADERS.items()), "WRONG_BASIS")
     days, result = {}, []
     for series in payload["series"]:
         item = series["item"]
@@ -74,4 +80,5 @@ def observations(payload):
     require(days.keys() == ITEMS.keys() and all(days.values()), "MISSING_SERIES")
     # A missing quote is not a holiday. All series must support the same comparison dates.
     require(all(d == days[USD] for d in days.values()), "MISSING_SESSION")
+    require(payload.get("base_date", max(days[USD])) == max(days[USD]), "RELEASE_DATE")
     return sorted(result, key=lambda o: (o["date"], o["item"]))

@@ -66,12 +66,22 @@ with sync_playwright() as pw:
             assert dialog.get_by_text("계산식과 원자료").first.is_visible()
             assert fits(dialog), (width, theme, "evidence")
             if width == 375 and theme == "light":
+                text = dialog.inner_text()
+                for label in ("ECOS 매매기준율", "15시 30분 종가", "장중 참고 시세", "직접 공표값",
+                              "역수", latest["base_date"], "수집 시각", "KST"):
+                    assert label in text, label
+                assert f"{latest['spot']:,.2f}" in text
                 downloads = []
                 for text in ("계산 근거 내려받기", "원자료 내려받기"):
                     with page.expect_download() as dl:
                         dialog.get_by_text(text).click()
                     downloads.append(dl.value.path().read_bytes())
-                replay(json.loads(downloads[0]), downloads[1])
+                proof = json.loads(downloads[0])
+                evidence = json.loads(downloads[1])
+                replay(proof, downloads[1])
+                assert evidence["base_date"] == latest["base_date"]
+                assert "fetched_at" in evidence["columns"] and "매매기준율" in evidence["basis"]
+                print(text[:760], flush=True)
             page.keyboard.press("Escape")
             dialog.wait_for(state="hidden")
             print(width, theme, "ok", flush=True)

@@ -113,7 +113,7 @@ def main(skip_bt=False, write_live=True, official_only=False):
     # ---------- 최신 전망 ----------
     latest = {"base_date": base.strftime("%Y-%m-%d"), "spot": spot, "prev_close": prev, "prev_date": dates[j - 1].strftime("%Y-%m-%d"),
               "change": rnd(spot - prev), "change_pct": rnd((spot / prev - 1) * 100, 3),
-              "definition": "원/미국달러 매매기준율 (한국은행 ECOS 731Y001, 서울외환시장 기준)", "source": "한국은행 경제통계시스템(ECOS)",
+              "definition": "원/미국달러 매매기준율 (한국은행 ECOS 731Y001, 항목 0000001)", "source": "한국은행 경제통계시스템(ECOS)",
               "direction_note": "달러당 원화값 상승 = 원화 약세, 하락 = 원화 강세", "horizons": {}}
     lm = json.loads((DATA / "latest_mu.json").read_text()) if (DATA / "latest_mu.json").exists() else {}
     for hz in (7, 30):

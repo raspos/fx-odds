@@ -91,6 +91,7 @@ jobs:
             cmp "web/public/data/$name.json" "web/dist/data/$name.json"
           done
           python py/verify_fx.py web/dist/data/trace.json web/dist/data/trace-raw.json
+          python tools/check_trace_release.py web/dist/data
           git fetch origin main
           test "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)"
       - uses: actions/upload-artifact@v4

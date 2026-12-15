@@ -13,7 +13,7 @@ from pathlib import Path
 import fx_values
 import verify_fx
 from data_trace import encode, require, sha256, validate_schema
-from ecos_evidence import ITEMS, KST, SOURCE, USD, collect, observations
+from ecos_evidence import HEADERS, ITEMS, KST, SOURCE, USD, collect, observations
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -59,7 +59,7 @@ def check_ledger(db, rows, base):
 
 def build_document(latest, series, evidence, corrections, version, checked):
     rows = observations(evidence)
-    raw = encode(evidence)
+    raw = encode({**HEADERS, "base_date": latest["base_date"], **evidence})
     current, records = verify_fx.recalculate(rows)
     require(latest["base_date"] == current and latest["prev_date"] == records[1]["comparison_date"],
             "RELEASE_DATE")

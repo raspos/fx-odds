@@ -122,10 +122,16 @@ function number(r: Metric, field: "value" | "recalculated") {
 
 function Report({ trace }: { trace: Trace }) {
   const byKey = Object.fromEntries(trace.records.map(r => [r.key, r]));
+  const usd = (metric: Metric, day: string | null) => trace.observations.find(o =>
+    o.item === "0000001" && o.date === day && metric.inputs.includes(o.id));
+  const spot = usd(byKey.spot, trace.base_date);
+  const yearEnd = usd(byKey.ytd_KRW, byKey.ytd_KRW.comparison_date);
   const currencies = Object.keys(names).sort((a, b) => byKey[`rank_${a}`].value - byKey[`rank_${b}`].value);
   const fields = ["value", "recalculated"] as const;
   return <div className="px-4 pb-5 sm:px-6">
-    <p className="mt-4"><b>독립 재계산 일치</b> · 검증 {kst(trace.checked_at)} KST</p>
+    <div className="mt-4 font-semibold">원/달러 ECOS 매매기준율 {number(byKey.spot, "value")}원</div>
+    <p>원/달러 수집 시각 {spot ? `${kst(spot.fetched_at)} KST` : "확인 불가"}</p>
+    <p><b>독립 재계산 일치</b> · 검증 {kst(trace.checked_at)} KST</p>
     <a href={trace.source.url} target="_blank" rel="noopener noreferrer">{trace.source.name} · 통계표 {trace.source.dataset} 검색</a>
     <p>원·달러 매매기준율은 전 영업일 거래를 반영합니다. 서울 외환시장 15시 30분 종가와 Yahoo 장중 참고 시세는 계산에서 제외했습니다.</p>
     <Downloads trace={trace} />
@@ -136,7 +142,8 @@ function Report({ trace }: { trace: Trace }) {
       <thead><tr><th>지표 · 단위</th><th>게시값</th><th>독립 재계산</th></tr></thead>
       <tbody>{rates.map(key => {
         const r = byKey[key];
-        return <tr key={key}><th scope="row">{r.label} <small>({r.unit})</small></th>
+        return <tr key={key}><th scope="row">{r.label} <small>({r.unit})</small>
+          {key === "jpy100" && <small className="block">ECOS 직접 공표값</small>}</th>
           {fields.map(f => <td key={f}>{number(r, f)}</td>)}</tr>;
       })}</tbody>
     </table>
@@ -150,6 +157,9 @@ function Report({ trace }: { trace: Trace }) {
         {fields.map(f => <td key={f}>{number(byKey[`ytd_${c}`], f)}% · {number(byKey[`rank_${c}`], f)}위</td>)}
       </tr>)}</tbody>
     </table>
+    <p className="mt-3">1원의 달러 가치는 원/달러 매매기준율의 역수입니다. 환율이 하락하면 원화 가치는 오르며, 두 변동률은 계산 기준이 달라 크기도 다릅니다.</p>
+    <p className="mt-1"><b>원화 가치 변동률</b> = (전년 말 환율 ÷ 기준일 환율 − 1) × 100</p>
+    {yearEnd && spot && <p>({fmt(Number(yearEnd.value), 2)} ÷ {fmt(Number(spot.value), 2)} − 1) × 100 ≈ {number(byKey.ytd_KRW, "value")}%</p>}
     <Evidence rows={currencies.flatMap(c => [byKey[`ytd_${c}`], byKey[`rank_${c}`]])} observations={trace.observations} />
 
     <h3>정정 이력</h3>
@@ -173,7 +183,7 @@ export function DataTrace({ trace }: { trace: Trace }) {
       onClick={() => { setOpen(true); dialog.current?.showModal(); }}>DATA TRACE</button>
     <dialog ref={dialog} className="trace num" aria-labelledby="trace-title" onClose={() => setOpen(false)}>
       <form method="dialog" className="sticky top-0 flex items-center justify-between px-4 sm:px-6">
-        <h2 id="trace-title" className="font-bold">DATA TRACE · {trace.base_date}</h2>
+        <h2 id="trace-title" className="font-bold">DATA TRACE · 기준일 {trace.base_date}</h2>
         <button className="min-h-11 min-w-11">닫기</button>
       </form>
       {open && <Report trace={trace} />}

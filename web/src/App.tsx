@@ -140,14 +140,14 @@ export default function App() {
         const rng = D.vol && !histMode ? D.vol.latest.range_won : null;
         const dim = { color: "var(--ink-3)" };
         return (<div className="tiles">
-          <div className="tile main"><div className="k">{d0} 원/달러 매매기준율</div>
+          <div className="tile main"><div className="k">{d0} · 원/달러 ECOS 매매기준율</div>
             <div className="flex flex-wrap items-center justify-between gap-x-1">
-              <div className="v">{fmt(histMode ? entry.spot : L.spot, 1)}<small>원</small></div>
+              <div className="v">{histMode ? fmt(entry.spot, 1) : fmt(L.spot, 2)}<small>원</small></div>
               {!histMode && trace && <DataTrace trace={trace} />}
             </div>
             <div className="s">{histMode ? "과거 자료 재계산" : L.change === 0 ? "보합 0.0원 (0.00%) 직전 공표일 대비" :
               <span style={{ color: L.change > 0 ? "var(--up)" : "var(--down)" }}>{L.change > 0 ? "▲" : "▼"} {sgn(L.change, 1)}원 ({sgn(L.change_pct, 2)}%) 직전 공표일 대비</span>}</div>
-            {!histMode && quote && <div className="s live">Yahoo 장중 참고 시세 <b className="num">{fmt(quote.price, 1)}</b>원 · <span className="whitespace-nowrap">{quote.label}{qOld ? " 마지막 시세" : ""}</span></div>}</div>
+            {!histMode && quote && <div className="s live">Yahoo 장중 참고 시세 <b className="num">{fmt(quote.price, 1)}</b>원 · <span className="whitespace-nowrap">{quote.label} KST{qOld ? " 마지막 시세" : ""}</span></div>}</div>
           {(["7", "30"] as const).map((h) => {
             const e = histMode ? entry["h" + h] : null; const H = L.horizons[h]; const m = H.models[H.selected];
             const lo = e ? e.q[1] : m.pi80[0], hi = e ? e.q[5] : m.pi80[1], sp = histMode ? entry.spot : L.spot;

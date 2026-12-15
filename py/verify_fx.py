@@ -37,12 +37,14 @@ def recalculate(rows):
     change = today - prev
     pair = ids(USD, previous, current)
     records = [
-        row("spot", "달러당 원화값", "원/달러", today, "ECOS 0000001 매매기준율", ids(USD, current)),
+        row("spot", "ECOS 원·달러 매매기준율", "원/달러", today,
+            "한국은행 ECOS 731Y001 · 0000001 직접 공표값. 서울 외환시장 15시 30분 종가(731Y003 · 0000003)와 장중 참고 시세는 제외",
+            ids(USD, current)),
         row("change", "전일 대비", "원/달러", change, "당일 매매기준율 − 직전 공표일 매매기준율", pair, previous),
         row("change_pct", "환율 변동률", "%", change * 100 / prev,
             "전일 대비 증감액 ÷ 직전 공표일 매매기준율 × 100", pair, previous, 3),
         row("jpy100", "원·엔 재정환율", "원/100엔", price(JPY, current),
-            "ECOS 0000002 공표값 그대로 (100엔 기준)", ids(JPY, current)),
+            "ECOS 731Y001 · 0000002 직접 공표값 (100엔 기준, FX워치 자체 교차 계산 없음)", ids(JPY, current)),
     ]
     # Compare cross products. The common USD factor cancels in ranking, as does
     # the 100 JPY lot size. Never rank a rounded display value.
@@ -57,7 +59,7 @@ def recalculate(rows):
     for code, (_, label) in CURRENCIES.items():
         end, begin = ratios[code]
         pct = (end * start - begin * today) * 100 / (begin * today)
-        formula = ("(전년 말 원/달러 ÷ 당일 원/달러 − 1) × 100" if code == "KRW" else
+        formula = ("원화 1원의 달러 가치(매매기준율의 역수) 변동률 = (전년 말 원/달러 ÷ 당일 원/달러 − 1) × 100" if code == "KRW" else
                    "(당일 원화 표시 가격 ÷ 전년 말 원화 표시 가격 × 전년 말 원/달러 ÷ 당일 원/달러 − 1) × 100")
         rank = 1 + sum(a * begin > end * b for a, b in ratios.values())
         records.append(row(f"ytd_{code}", f"{label} 가치 변동률", "%", pct, formula, inputs[code], anchor))
