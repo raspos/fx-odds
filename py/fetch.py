@@ -52,14 +52,20 @@ def _ecos_json(url: str) -> dict:
     return j
 
 
-def _ecos_json_try(url: str) -> dict:
+def _ecos_json_try(url: str, *, once=False) -> dict:
     """ECOS 호출. 해외 서버(GitHub Actions)에서 가끔 느리거나 끊기므로 5·15·45초 간격으로 재시도한다. 인증키 오류(INFO-100)는 재시도하지 않는다."""
     last = None
-    for wait in (0, 5, 15, 45):
+    for wait in ((0,) if once else (0, 5, 15, 45)):
         if wait:
             time.sleep(wait)
         try:
-            j = requests.get(url, headers=UA, timeout=(15, 90)).json()
+            if once:
+                response = requests.get(url, headers=UA, timeout=(15, 90), allow_redirects=False)
+                if response.status_code != 200:
+                    return {"RESULT": {"CODE": f"HTTP {response.status_code}"}}
+                j = response.json()
+            else:
+                j = requests.get(url, headers=UA, timeout=(15, 90)).json()
             code = (j.get("RESULT") or {}).get("CODE", "")
             if code == "INFO-100":
                 return j

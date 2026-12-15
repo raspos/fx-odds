@@ -8,6 +8,10 @@ on:
     - cron: "0 0 * * *"
   workflow_dispatch:
     inputs:
+      official_only:
+        description: "ECOS 731Y001 매매기준율만 갱신"
+        type: boolean
+        default: false
       repair_flows:
         description: "잘못 적재된 월별 순수급 세 계열만 복구 (뉴스·AI·일별 수집 생략)"
         type: boolean
@@ -21,8 +25,12 @@ jobs:
   update:
     runs-on: ubuntu-latest
     env:
-      FULL: ${{ github.event_name != 'push' }}   # push 면 false: 수집·백테스트 재계산을 건너뛴다
+      FULL: ${{ github.event_name != 'push' && !inputs.official_only }}   # push 면 false: 수집·백테스트 재계산을 건너뛴다
+    outputs:
+      publish: ${{ !inputs.official_only || steps.official.outputs.changed == 'true' }}
     steps:
+      - if: inputs.official_only && (inputs.repair_flows || github.ref != 'refs/heads/main')
+        run: exit 1
       - uses: actions/checkout@v4
         with: { ref: main }       # 항상 최신 main(봇이 올린 최신 데이터 포함)으로 빌드
       - uses: actions/setup-python@v5
@@ -30,7 +38,17 @@ jobs:
       - run: pip install -r requirements.txt
       - name: 테스트
         run: python -m pytest tests -q -W ignore
+      - name: ECOS 731Y001 매매기준율 대조
+        id: official
+        if: inputs.official_only
+        env:
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+        run: python py/official_rate.py collect
+      - name: 공식 환율 분석 및 원장 검증
+        if: steps.official.outputs.changed == 'true'
+        run: python py/official_rate.py analyze
       - name: 백테스트 캐시 복원
+        if: ${{ !inputs.official_only }}
         uses: actions/cache@v4
         with:
           path: |
@@ -47,11 +65,13 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: python py/run_daily.py ${{ inputs.repair_flows && '--repair-flows' || '' }}
       - name: 분석만 (저장된 데이터·백테스트 캐시 사용, 수집 없음)
-        if: env.FULL != 'true'
+        if: github.event_name == 'push'
         run: python py/build.py --skip-bt --no-live
       - uses: actions/setup-node@v4
+        if: ${{ !inputs.official_only || steps.official.outputs.changed == 'true' }}
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci && npm run build
+        if: ${{ !inputs.official_only || steps.official.outputs.changed == 'true' }}
         working-directory: web
       - name: 데이터·실시간 예측 기록 커밋 (덮어쓰기 없이 추가만)
         if: env.FULL == 'true'
@@ -61,10 +81,19 @@ jobs:
           git diff --cached --quiet || git commit -m "data: daily update $(date -u +%F)"
           git pull --rebase origin main   # 충돌 시 배포 중지
           git push
+      - name: 공식 환율 원장 커밋
+        if: steps.official.outputs.changed == 'true'
+        run: |
+          git config user.name "fx-odds-bot"; git config user.email "bot@users.noreply.github.com"
+          git add data/fx.sqlite data/fetch_status.json data/live_forecasts.csv data/snapshots.csv
+          git commit -m "data: ECOS 731Y001 official release"
+          git push origin HEAD:main
       - uses: actions/upload-pages-artifact@v3
+        if: ${{ !inputs.official_only || steps.official.outputs.changed == 'true' }}
         with: { path: web/dist }
   deploy:
     needs: update
+    if: needs.update.outputs.publish == 'true'
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
@@ -72,5 +101,5 @@ jobs:
         uses: actions/deploy-pages@v4
   market:
     needs: update
-    if: github.event_name != 'push' && !inputs.repair_flows
+    if: github.event_name != 'push' && !inputs.repair_flows && !inputs.official_only
     uses: ./.github/workflows/quote.yml

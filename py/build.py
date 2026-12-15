@@ -92,7 +92,7 @@ def model_card(m, d, bt_sel=None):
             "sigma_h_pct": rnd(float(d["sig_daily"] * np.sqrt(d["h"]) * 100), 3) if m != "D" else rnd(float(np.std(d["smp"]) * 100), 3)}
 
 
-def main(skip_bt=False, write_live=True):
+def main(skip_bt=False, write_live=True, official_only=False):
     df = prep.load_long()
     ecos0 = prep.panel_ecos(df)["KRW"].dropna()
     fres = F.compute(df, ecos0.index)
@@ -187,7 +187,10 @@ def main(skip_bt=False, write_live=True):
                         "pi90_lo": m_["pi90"][0], "pi90_hi": m_["pi90"][1], "p_up": m_["p_up"], "model_version": BUILD_VERSION, "recorded_at": now_kst().isoformat(timespec="seconds")})
         out_df = pd.concat([exist, pd.DataFrame(new)], ignore_index=True)
         out_df["horizon"] = out_df["horizon"].astype(int)
-        out_df.to_csv(live_path, index=False)
+        if official_only:
+            pd.DataFrame(new, columns=exist.columns).to_csv(live_path, mode="a", header=False, index=False)
+        else:
+            out_df.to_csv(live_path, index=False)
 
     # ---------- 다운로드 CSV ----------
     dl = bt.copy()
@@ -227,8 +230,8 @@ def main(skip_bt=False, write_live=True):
     nj = N.build_output(today, st or {})
     if nj.get("available"):
         import ai_comment as AC
-        nj["ai_comment"] = AC.get(nj, allow_generate=os.environ.get("FXODDS_AI_COMMENT") == "1")  # 전체 수집 실행에서만 새로 생성
-    if nj.get("available") and write_live:
+        nj["ai_comment"] = AC.get(nj, allow_generate=not official_only and os.environ.get("FXODDS_AI_COMMENT") == "1")  # 전체 수집 실행에서만 새로 생성
+    if nj.get("available") and write_live and not official_only:
         N.log_npi(today, nj["npi"])
     FAM = {"usd": "dollar", "us_rates": "dollar", "jpy": "dollar", "kr_rates": "krrate", "risk": "risk", "oil": "oil", "krw": None}
     arts = nj.get("articles", [])
@@ -296,10 +299,14 @@ def main(skip_bt=False, write_live=True):
         h7_, h30_ = latest["horizons"]["7"], latest["horizons"]["30"]
         m7_, m30_ = h7_["models"][h7_["selected"]], h30_["models"][h30_["selected"]]
         fin = lambda x: float(x) if x is not None and np.isfinite(x) else None
-        SN.record({"base_date": base.strftime("%Y-%m-%d"), "spot": fin(spot), "npi": nj.get("npi") if nj.get("available") else None, "npi_rule": nj.get("npi_rule") if nj.get("available") else None,
+        snapshot = {"base_date": base.strftime("%Y-%m-%d"), "spot": fin(spot), "npi": nj.get("npi") if nj.get("available") else None, "npi_rule": nj.get("npi_rule") if nj.get("available") else None,
                    "n_judged": nj["counts"]["n_judged"] if nj.get("available") else None, "n_ai": nj["counts"]["n_ai"] if nj.get("available") else None,
                    "fpi": fin(detail.get("fpi")), "fpi_coverage": fin(detail.get("coverage")), "fxvi": fin(cur), "range_won": fin(vm.range_won.iloc[-1]),
-                   "h7_lo": m7_["pi80"][0], "h7_hi": m7_["pi80"][1], "h30_lo": m30_["pi80"][0], "h30_hi": m30_["pi80"][1], "model_version": BUILD_VERSION})
+                   "h7_lo": m7_["pi80"][0], "h7_hi": m7_["pi80"][1], "h30_lo": m30_["pi80"][0], "h30_hi": m30_["pi80"][1], "model_version": BUILD_VERSION}
+        if official_only:
+            for field in ("npi", "npi_rule", "n_judged", "n_ai", "fxvi", "range_won"):
+                snapshot[field] = None
+        SN.record(snapshot)
     jdump("snapshots.json", SN.history())
 
     # ---------- 구현 상태(features.json): 방법론·README 의 '구현 상태'가 코드와 어긋나지 않도록 실제 산출물에서 만든다 ----------
