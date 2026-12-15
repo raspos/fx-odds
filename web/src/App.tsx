@@ -59,7 +59,7 @@ export default function App() {
   const [err, setErr] = useState("");
   const [asOf, setAsOf] = useState<string | null>(null);
   const [quote, setQuote] = useState<J>(null);
-  useEffect(() => {  // 시장 호가(참고): quote 브랜치의 한 파일. 실패해도 화면은 정상 동작한다
+  useEffect(() => {  // 시장 시세(참고): quote 브랜치의 한 파일. 실패해도 화면은 정상 동작한다
     fetch("https://raw.githubusercontent.com/raspos/fx-odds/quote/quote.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then(setQuote).catch(() => {});
   }, []);
   const [tab, setTab] = useState<string>(() => (location.hash.slice(1) || "s1"));
@@ -130,10 +130,10 @@ export default function App() {
         const dim = { color: "var(--ink-3)" };
         const qOld = quote && quote.time ? (Date.now() - new Date(quote.time).getTime()) > 40 * 60000 : false;
         return (<div className="tiles">
-          <div className="tile main"><div className="k">{d0} 원/달러 (달러당 원화값)</div>
+          <div className="tile main"><div className="k">{d0} 원/달러 매매기준율</div>
             <div className="v">{fmt(histMode ? entry.spot : L.spot, 1)}<small>원</small></div>
             <div className="s">{histMode ? "과거 자료 재계산" : <span style={{ color: L.change >= 0 ? "var(--up)" : "var(--down)" }}>{L.change >= 0 ? "▲" : "▼"} {sgn(L.change, 1)}원 ({sgn(L.change_pct, 2)}%) 전 거래일 대비</span>}</div>
-            {!histMode && quote && quote.price && <div className="s live">참고 호가 <b className="num">{fmt(quote.price, 1)}</b>원 · {quote.time.slice(5, 10).replace("-", "/")} {quote.time.slice(11, 16)}{qOld ? " 마지막 호가" : ""}</div>}</div>
+            {!histMode && quote && quote.price && <div className="s live">참고 시세 <b className="num">{fmt(quote.price, 1)}</b>원 · {quote.time.slice(5, 10).replace("-", "/")} {quote.time.slice(11, 16)}{qOld ? " 마지막 시세" : ""}</div>}</div>
           {(["7", "30"] as const).map((h) => {
             const e = histMode ? entry["h" + h] : null; const H = L.horizons[h]; const m = H.models[H.selected];
             const lo = e ? e.q[1] : m.pi80[0], hi = e ? e.q[5] : m.pi80[1], sp = histMode ? entry.spot : L.spot;
@@ -169,8 +169,8 @@ export default function App() {
         {!histMode && <RangeChart S={D.series} L={L}>
           <details className="mt-1"><summary className="cursor-pointer text-[12px] font-semibold" style={{ color: "var(--ink-2)" }}>환율 정의와 출처 (펼치기)</summary>
             <div className="mt-1 text-[12px] leading-relaxed" style={{ color: "var(--ink-3)" }}>
-              {quote && quote.price && <div className="mb-1" style={{ color: "var(--ink-2)" }}>참고 시장 호가 <b className="num">{fmt(quote.price, 1)}원</b> ({quote.time.slice(5, 10).replace("-", "/")} {quote.time.slice(11, 16)} 기준 · Yahoo 지연 시세 · 공식 기준값과 다를 수 있음{(Date.now() - new Date(quote.time).getTime()) > 40 * 60000 ? " · 마지막 호가" : ""})</div>}
-              관측일 <b className="num">{L.base_date}</b> · 한국은행 ECOS · {L.definition}. 상승은 달러당 원화값 상승(원화 약세), 하락은 원화 강세입니다.</div></details>
+              {quote && quote.price && <div className="mb-1" style={{ color: "var(--ink-2)" }}>참고 시세 <b className="num">{fmt(quote.price, 1)}원</b> ({quote.time.slice(5, 10).replace("-", "/")} {quote.time.slice(11, 16)} 기준 · Yahoo 지연 시세 · 공식 기준값과 다를 수 있음{(Date.now() - new Date(quote.time).getTime()) > 40 * 60000 ? " · 마지막 시세" : ""})</div>}
+              관측일 <b className="num">{L.base_date}</b> · 한국은행 ECOS · {L.definition}. 매매기준율은 전 영업일의 거래를 반영합니다. 서울 외환시장 주간 종가는 당일 15시 30분의 거래 가격입니다. Yahoo 참고 시세에는 별도의 관측 시각이 표시됩니다. 상승은 달러당 원화값 상승(원화 약세), 하락은 원화 강세입니다.</div></details>
         </RangeChart>}
         {histMode ? (
           <div className="grid gap-4 md:grid-cols-2">

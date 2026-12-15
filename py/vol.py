@@ -18,8 +18,8 @@ FROM = pd.Timestamp("2005-01-03")
 BREAKS = [
     {"date": "2024-07-01", "kind": "data", "label": "외환시장 마감 02:00까지 연장 — 고가·저가 관측 범위 확대",
      "evidence": "ECOS 종가(연장) 계열이 이 날 시작하고, 이후 모든 날 종가가 고가·저가 범위 안에 있음(데이터 확인)"},
-    {"date": "2026-07-06", "kind": "news", "label": "원/달러 24시간 거래 개시(보도 기준, 한국은행·재정경제부 원문 미확인)",
-     "evidence": "언론 보도로 시행일을 확인했고, 변동폭 수준의 통계적 단절은 아래 검정으로 점검"},
+    {"date": "2026-07-06", "kind": "news", "label": "원/달러 주중 24시간 거래 개시",
+     "evidence": "한국은행 통화신용정책보고서 2026년 9월호, 외환시장 24시간 개장"},
 ]
 
 
@@ -103,7 +103,9 @@ def fxvi_ref(m: pd.DataFrame, win=252) -> pd.Series:
 
 
 def regime_of(d: pd.Timestamp) -> str:
-    return "2024-07 이후(02:00 마감)" if d >= pd.Timestamp(BREAKS[0]["date"]) else "2024-07 이전(09:00~15:30)"
+    if d >= pd.Timestamp(BREAKS[1]["date"]):
+        return "2026-07-06 이후(주중 24시간 거래)"
+    return "2024-07-01~2026-07-05(02:00 마감)" if d >= pd.Timestamp(BREAKS[0]["date"]) else "2024-07 이전(09:00~15:30)"
 
 
 def commentary(m: pd.DataFrame, fx: pd.Series, test: dict) -> list[str]:
