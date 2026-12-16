@@ -1,7 +1,7 @@
 {
- "at": "2026-12-15T17:15:06+00:00",
+ "at": "2026-12-16T02:13:02+00:00",
  "ecos": {
-  "ecos:KRW_per_USD": 6671,
+  "ecos:KRW_per_USD": 6672,
   "ecos:KRW_per_CNY": 2696,
   "ecos:KRW_per_100JPY": 6671,
   "ecos:KRW_per_TWD": 2945,
@@ -57,5 +57,13 @@
  "reports": {
   "ok": true,
   "added": 0
+ },
+ "full_at": "2026-12-15T17:15:06+00:00",
+ "official_only": {
+  "series": "ecos:KRW_per_USD",
+  "date": "2026-12-16",
+  "spot": 1335.7,
+  "added": 1,
+  "run_id": "49699434711"
  }
 }
