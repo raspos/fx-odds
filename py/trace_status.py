@@ -9,6 +9,8 @@ def record(directory, release, error=None):
     path = directory / "status.json"
     if error:
         previous = json.loads(path.read_bytes()) if path.exists() else {}
+        if error == "ECOS_PENDING" and previous.get("status") != "verified":
+            error = "TRACE_BLOCKED"  # never clear a pre-existing hold by retrying
         status = {"schema_version": "1.0", "project_id": "fx-odds", "service_type": "watch",
                   "status": "delayed", "error_code": error,
                   "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),

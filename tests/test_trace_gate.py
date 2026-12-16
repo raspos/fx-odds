@@ -29,6 +29,36 @@ def run(release):
     return gate.build_document(*release, [], "test", "2026-12-15T15:10:00+00:00")[0]
 
 
+@pytest.mark.parametrize("n,reason", [(4, "RELEASE_DATE"), (1, "MISSING_SESSION")])
+def test_new_session_must_still_block_and_can_only_request_fresh_data(release, n, reason):
+    previous = run(release)
+    raw = release[2]
+    today = "2026-12-16"
+    raw.update(base_date="2026-12-15", as_of=today)
+    for item in raw["series"][:n]:
+        item["rows"].append([today, "1335.7", "2026-12-16T03:30:00+00:00"])
+    with pytest.raises(TraceError, match=reason):
+        run(release)
+    original = encode(raw)
+    assert gate.new_session_during_collection(raw, previous, today)
+    assert encode(raw) == original
+    assert not gate.new_session_during_collection(raw, None, today)
+    raw["series"][0]["rows"][-2][1] = "1"
+    assert not gate.new_session_during_collection(raw, previous, today)
+    raw["series"][0]["rows"].pop(-2)
+    assert not gate.new_session_during_collection(raw, previous, today)
+
+
+def test_prior_hold_cannot_be_downgraded_to_calendar_wait(tmp_path):
+    for prior, expected in [("verified", "ECOS_PENDING"), ("delayed", "TRACE_BLOCKED")]:
+        state = dict(status=prior, base_date="2026-12-15", last_success_at="2026-12-15T13:00:00Z")
+        (tmp_path / "status.json").write_bytes(encode(state))
+        result = record(tmp_path, tmp_path, "ECOS_PENDING")
+        assert result["status"] == "delayed" and result["error_code"] == expected
+        assert result["base_date"] == state["base_date"]
+        assert result["last_success_at"] == state["last_success_at"]
+
+
 @pytest.mark.parametrize("bad", [
     {"spot": 1322.3}, {"prev_close": 1322.3}, {"change": 10}, {"change_pct": 0.751},
     {"prev_date": "2026-12-13"}, {"prev_date": "2026-12-11"}, {"base_date": "2026-12-16"},

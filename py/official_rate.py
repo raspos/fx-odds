@@ -1,70 +1,154 @@
-"""Incremental 731Y001 USD/KRW publication. No cross-asset, news or AI requests."""
+"""Read or append a complete ECOS 731Y001 release. No news, AI or market quotes."""
 import csv
 import json
 import math
 import os
+import re
 import sqlite3
 import sys
+from contextlib import closing
 from datetime import date, datetime, timezone
+from decimal import Decimal
 
 import fetch
 from common import DATA, OUT, avail_date, now_kst
+from ecos_evidence import ITEMS, USD
 
-ITEM = "0000001"
-SERIES = fetch.ECOS_ITEMS[ITEM][0]
+SERIES = fetch.ECOS_ITEMS[USD][0]
 
 
-def official_rows(payload, anchor, spot, today):
-    result = payload.get("StatisticSearch") or {}
+def _session(value, today):
+    d = date.fromisoformat(value)
+    if value != d.isoformat() or d > today or d.weekday() >= 5:
+        raise ValueError("원장·공표일 형식 또는 날짜 확인 필요")
+    return d
+
+
+def _ledger(con, today):
+    """Earlier USD-only updates may have left cross rates several publications behind."""
+    ends = {}
+    for item in ITEMS:
+        name = fetch.ECOS_ITEMS[item][0]
+        day, = con.execute("SELECT MAX(observed_date) FROM obs WHERE series=?", (name,)).fetchone()
+        if not day:
+            raise ValueError("필수 ECOS 원장 누락")
+        ends[item] = _session(day, today)
+    if max(ends.values()) != ends[USD]:
+        raise ValueError("다른 통화가 USD 원장 기준일보다 앞섬")
+    return ends
+
+
+def _official_rates(key, item, start, today):
+    url = (f"https://ecos.bok.or.kr/api/StatisticSearch/{key}/json/kr/1/100000/"
+           f"731Y001/D/{start:%Y%m%d}/{today:%Y%m%d}/{item}")
+    result = fetch._ecos_json_try(url, once=True).get("StatisticSearch") or {}
     rows = result.get("row", [])
     if not rows or int(result.get("list_total_count", -1)) != len(rows):
         raise ValueError("ECOS 731Y001 응답 누락 또는 불완전")
     rates = {}
     for row in rows:
-        d = datetime.strptime(row["TIME"], "%Y%m%d").date()
-        value = float(row["DATA_VALUE"])
-        if (row["STAT_CODE"] != "731Y001" or row["ITEM_CODE1"] != ITEM
-                or not anchor <= d <= today or d.weekday() >= 5 or d in rates
-                or not math.isfinite(value) or value <= 0):
-            raise ValueError("ECOS 항목·날짜·값 확인 필요")
-        rates[d] = value
-    if rates.pop(anchor, None) != spot:
-        raise ValueError("직전 공시 누락 또는 정정 확인 필요")
-    return sorted(rates.items())
+        if (row.get("STAT_CODE") != "731Y001" or row.get("ITEM_CODE1") != item
+                or row.get("ITEM_NAME1") != ITEMS[item][0] or row.get("UNIT_NAME") != "원"
+                or any(row.get(f"ITEM_CODE{i}") for i in (2, 3, 4))):
+            raise ValueError("ECOS 731Y001 통계표·항목·단위 불일치")
+        stamp = row.get("TIME", "")
+        if not re.fullmatch(r"[0-9]{8}", stamp):
+            raise ValueError("ECOS 날짜 형식 오류")
+        day = date.fromisoformat(stamp)
+        if not start <= day <= today or day.weekday() >= 5 or day in rates:
+            raise ValueError("ECOS 날짜 범위·휴장·중복 확인 필요")
+        raw = row.get("DATA_VALUE")
+        if not isinstance(raw, str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", raw):
+            raise ValueError("ECOS 환율 누락 또는 형식 오류")
+        value = float(raw)
+        if not math.isfinite(value) or value <= 0 or Decimal(str(value)) != Decimal(raw):
+            raise ValueError("ECOS 환율 값 또는 정밀도 오류")
+        rates[day] = value
+    return rates
 
 
-def collect():
+def _check_release(con, ends, today):
+    """Validate overlaps and distinguish an unfinished tail from missing sessions."""
     key = os.getenv("ECOS_API_KEY")
     if not key:
         raise RuntimeError("ECOS_API_KEY 미설정")
+    start, anchor = min(ends.values()), ends[USD]
+    rates = {i: _official_rates(key, i, start, today) for i in ITEMS}
+    calendar = sorted(set().union(*rates.values()))
+    pending = False
+    for item, prices in rates.items():
+        name = fetch.ECOS_ITEMS[item][0]
+        stored = {}
+        for day, value, source, available in con.execute(
+                "SELECT observed_date,value,source,available_at FROM obs "
+                "WHERE series=? AND observed_date>=?", (name, start.isoformat())):
+            if source != "ecos" or available != day:
+                raise ValueError("ECOS 원장 출처 또는 이용 가능일 불일치")
+            stored[_session(day, today)] = value
+        if stored != {d: v for d, v in prices.items() if d <= ends[item]}:
+            raise ValueError("기존 환율 누락 또는 정정 확인 필요")
+        if anchor not in prices or sorted(prices) != calendar[:len(prices)]:
+            raise ValueError("기존 공표일 누락 또는 중간 결측")
+        if len(prices) < len(calendar):
+            pending = True
+    if pending:
+        print("PENDING: 731Y001 일부 통화 미공표")
+        return anchor, {}
+    return calendar[-1], rates
+
+
+def probe():
+    """Report the latest complete release without modifying any local data."""
+    today = now_kst().date()
+    published = _session(os.environ["FX_PUBLISHED_DATE"], today)
+    with closing(sqlite3.connect(fetch.DB.as_uri() + "?mode=ro", uri=True)) as con:
+        ends = _ledger(con, today)
+        if ends[USD] != published:
+            raise ValueError("공개 기준일과 원장 불일치")
+        latest, _ = _check_release(con, ends, today)
+        return latest.isoformat()
+
+
+def collect():
+    today = now_kst().date()
+    expected = os.getenv("FX_EXPECTED_DATE")
+    expected = _session(expected, today) if expected else None
     path = DATA / "fetch_status.json"
-    status = json.loads(path.read_bytes())
-    with sqlite3.connect(fetch.DB.as_uri() + "?mode=rw", uri=True) as con:
-        day, spot = con.execute("SELECT observed_date,value FROM obs WHERE series=? ORDER BY observed_date DESC LIMIT 1",
-                                (SERIES,)).fetchone()
-        anchor, today = date.fromisoformat(day), now_kst().date()
-        if anchor > today:
-            raise ValueError("기존 원장에 미래 관측값")
-        if anchor == today:
+    with closing(sqlite3.connect(fetch.DB.as_uri() + "?mode=rw", uri=True)) as con, con:
+        ends = _ledger(con, today)
+        anchor = ends[USD]
+        if expected and expected < anchor:
+            raise ValueError("예상 공표일이 기존 원장보다 과거")
+        if anchor == today or anchor == expected:
             return False
-        url = (f"https://ecos.bok.or.kr/api/StatisticSearch/{key}/json/kr/1/100000/"
-               f"731Y001/D/{anchor:%Y%m%d}/{today:%Y%m%d}/{ITEM}")
-        rates = official_rows(fetch._ecos_json_try(url, once=True), anchor, spot, today)
+        latest, rates = _check_release(con, ends, today)
         if not rates:
+            if expected:
+                raise ValueError("공표 확인 이후 필수 ECOS 계열 누락")
             return False
+        if expected and expected != latest:
+            raise ValueError("예상 공표일과 ECOS 최신 공표일 불일치")
+        if latest == anchor:
+            return False
+        status = json.loads(path.read_bytes())
         at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        con.executemany("INSERT INTO obs(series,observed_date,value,source,fetched_at,available_at) VALUES(?,?,?,?,?,?)",
-                        [(SERIES, d.isoformat(), v, "ecos", at, avail_date(SERIES, d).date().isoformat())
-                         for d, v in rates])
-        count = con.execute("SELECT COUNT(*) FROM obs WHERE series=?", (SERIES,)).fetchone()[0]
-        latest, value = rates[-1]
+        added = {}
+        for item, prices in rates.items():
+            name = fetch.ECOS_ITEMS[item][0]
+            new = [(name, d.isoformat(), v, "ecos", at, avail_date(name, d).date().isoformat())
+                   for d, v in sorted(prices.items()) if d > ends[item]]
+            con.executemany("INSERT INTO obs(series,observed_date,value,source,fetched_at,available_at) "
+                            "VALUES(?,?,?,?,?,?)", new)
+            added[name] = len(new)
+            status["ecos"][name] = con.execute("SELECT COUNT(*) FROM obs WHERE series=?", (name,)).fetchone()[0]
+        value = rates[USD][latest]
         status.setdefault("full_at", status["at"])
         status["at"] = at
-        status["ecos"][SERIES] = count
         status["official_only"] = {"series": SERIES, "date": latest.isoformat(), "spot": value,
-                                   "added": len(rates), "run_id": os.getenv("GITHUB_RUN_ID")}
+                                   "added": added[SERIES], "added_by_series": added,
+                                   "run_id": os.getenv("GITHUB_RUN_ID")}
         path.write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
-    print("ECOS 731Y001", latest, value, "added", len(rates))
+    print("ECOS 731Y001", latest, value, "added", added)
     return True
 
 
@@ -92,14 +176,22 @@ def analyze():
             raise ValueError("기존 예측 원장 변경 또는 중복")
 
 
-if __name__ == "__main__":
-    if sys.argv[1:] == ["collect"]:
+def main(args):
+    if args == ["probe"]:
+        line = f"latest={probe()}"
+    elif args == ["collect"]:
         changed = collect()
         if not changed:
             print("NO_NEW_RELEASE: 731Y001")
-        with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-            print(f"changed={str(changed).lower()}", file=output)
-    elif sys.argv[1:] == ["analyze"]:
+        line = f"changed={str(changed).lower()}"
+    elif args == ["analyze"]:
         analyze()
+        return
     else:
         raise SystemExit(2)
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+        print(line, file=output)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
