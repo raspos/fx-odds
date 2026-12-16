@@ -1,11 +1,11 @@
 {
-  "base_date": "2026-12-15",
-  "checked_at": "2026-12-15T17:20:20+00:00",
-  "error_code": null,
-  "last_success_at": "2026-12-15T17:20:20+00:00",
-  "project_id": "fx-odds",
-  "report_url": "https://fx.databrew.co.kr/data/trace.json",
   "schema_version": "1.0",
+  "project_id": "fx-odds",
   "service_type": "watch",
-  "status": "verified"
+  "status": "delayed",
+  "error_code": "TRACE_BLOCKED",
+  "checked_at": "2026-12-16T02:09:27+00:00",
+  "base_date": "2026-12-15",
+  "last_success_at": "2026-12-15T17:20:20+00:00",
+  "report_url": "https://fx.databrew.co.kr/data/trace.json"
 }
