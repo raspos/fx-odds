@@ -1,19 +1,19 @@
 {
- "at": "2026-12-16T02:13:02+00:00",
+ "at": "2026-12-16T10:25:46+00:00",
  "ecos": {
   "ecos:KRW_per_USD": 6672,
-  "ecos:KRW_per_CNY": 2696,
-  "ecos:KRW_per_100JPY": 6671,
-  "ecos:KRW_per_TWD": 2945,
-  "ecos:KTB3Y": 6671,
-  "ecos:BASE_RATE": 7030,
+  "ecos:KRW_per_CNY": 2697,
+  "ecos:KRW_per_100JPY": 6672,
+  "ecos:KRW_per_TWD": 2946,
+  "ecos:KTB3Y": 6672,
+  "ecos:BASE_RATE": 7031,
   "ecos:BOP_CURRENT_ACCOUNT": 322,
   "ecos:BOP_EXPORTS": 322,
-  "ecos:OHLC_OPEN": 6656,
-  "ecos:OHLC_HIGH": 6655,
-  "ecos:OHLC_LOW": 6655,
-  "ecos:OHLC_CLOSE1530": 6656,
-  "ecos:OHLC_CLOSE_FULL": 604,
+  "ecos:OHLC_OPEN": 6657,
+  "ecos:OHLC_HIGH": 6656,
+  "ecos:OHLC_LOW": 6656,
+  "ecos:OHLC_CLOSE1530": 6657,
+  "ecos:OHLC_CLOSE_FULL": 605,
   "ecos:POLICY_US": 323,
   "ecos:POLICY_JP": 123,
   "ecos:POLICY_CN": 323,
@@ -21,49 +21,41 @@
   "ecos:BOP_PORTFOLIO_LIAB": 322
  },
  "yahoo": {
-  "yahoo:USDKRW": 5975,
-  "yahoo:USDJPY": 6215,
-  "yahoo:USDCNY": 6067,
-  "yahoo:USDTWD": 5482,
-  "yahoo:EURUSD": 5977,
-  "yahoo:GBPUSD": 5989,
-  "yahoo:AUDUSD": 5353,
-  "yahoo:USDCAD": 6045,
-  "yahoo:USDCHF": 6043,
-  "yahoo:USDSEK": 6063,
+  "yahoo:USDKRW": 5976,
+  "yahoo:USDJPY": 6216,
+  "yahoo:USDCNY": 6068,
+  "yahoo:USDTWD": 5483,
+  "yahoo:EURUSD": 5978,
+  "yahoo:GBPUSD": 5990,
+  "yahoo:AUDUSD": 5354,
+  "yahoo:USDCAD": 6046,
+  "yahoo:USDCHF": 6044,
+  "yahoo:USDSEK": 6064,
   "yahoo:KOSPI": 5905,
   "yahoo:DXY": 6041,
   "yahoo:UST10Y": 6020,
   "yahoo:UST5Y": 6020,
   "yahoo:VIX": 6029,
-  "yahoo:WTI": 6019
+  "yahoo:WTI": 6020
  },
  "gpr": {
   "gpr:GPRD": 10945
  },
  "naver": {
   "ok": true,
-  "received": 1602,
-  "kept": 14564,
+  "received": 1597,
+  "kept": 14748,
   "errors": []
  },
  "ai": {
   "ok": true,
-  "added": 125,
-  "calls": 13,
-  "tokens_in": 10249,
-  "tokens_out": 25626
+  "added": 87,
+  "calls": 9,
+  "tokens_in": 7088,
+  "tokens_out": 22964
  },
  "reports": {
   "ok": true,
   "added": 0
- },
- "full_at": "2026-12-15T17:15:06+00:00",
- "official_only": {
-  "series": "ecos:KRW_per_USD",
-  "date": "2026-12-16",
-  "spot": 1335.7,
-  "added": 1,
-  "run_id": "49699434711"
  }
 }
