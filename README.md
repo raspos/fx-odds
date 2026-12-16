@@ -80,7 +80,7 @@ npm run build                              # web/dist (정적 파일)
 1. GitHub에서 빈 저장소를 만들고 `git remote add origin <URL>` 후 `git push -u origin main`.
 2. 저장소 Settings → Pages → Source 를 **GitHub Actions** 로 지정.
 3. Settings → Secrets and variables → Actions 에 `ECOS_API_KEY`, `OPENAI_API_KEY`, 그리고 **네이버클라우드 NAVER API HUB**(console.ncloud.com) 검색 API 애플리케이션의 `NAVER_CLIENT_ID`(10자)·`NAVER_CLIENT_SECRET`(40자) 등록(developers.naver.com 키는 401).
-4. Actions 탭에서 `daily` 워크플로를 수동 실행(workflow_dispatch). 현재 예약은 매일 09:00 KST(UTC `0 0 * * *`, 주말 포함) 전체 수집·분석·배포이며, `quote`는 평일 09:00~16:40 KST에 20분 간격으로 참고 호가만 갱신한다. GitHub 예약은 지연·누락될 수 있으므로 정시 실행을 보장하지 않는다. 확인·복구 절차는 [갱신 체크리스트](docs/update-checklist.md)를 따른다.
+4. `daily`는 주말을 포함해 매일 09:17 KST(UTC `17 0 * * *`)에 전체 수집·분석·배포한다. 평일에는 CONTROL이 `ecos-calendar.yml`로 ECOS 공표일을 별도 확인하고 새 자료가 있을 때 공식 환율 전용 갱신을 요청한다. `quote`는 평일 09:00~16:40 KST에 20분 간격으로 참고 호가만 갱신한다. GitHub 예약은 지연·누락될 수 있다. 확인·복구 절차는 [갱신 체크리스트](docs/update-checklist.md)를 따른다.
 - 사이트 주소: `https://<사용자>.github.io/<저장소>/` (상대 경로 `base: "./"` 로 빌드).
 - `data/fx.sqlite`와 `data/live_forecasts.csv`는 배치가 커밋해 기록을 유지한다. 공개 저장소이므로 Yahoo 원시 자료 재배포 약관을 확인할 것.
 

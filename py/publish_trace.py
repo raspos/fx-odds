@@ -6,13 +6,13 @@ import json
 import os
 import sqlite3
 import subprocess
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
 import fx_values
 import verify_fx
-from data_trace import encode, require, sha256, validate_schema
+from data_trace import TraceError, encode, require, sha256, validate_schema
 from ecos_evidence import HEADERS, ITEMS, KST, SOURCE, USD, collect, observations
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -144,6 +144,31 @@ def guard_history(corrections):
         check_existing_rates(old, new, corrections)
 
 
+def new_session_during_collection(evidence, previous, today):
+    """Classify a changing last session only. Never return a substitute payload."""
+    if not previous or previous.get("status") != "verified" or evidence.get("as_of") != today:
+        return False
+    prior = previous["base_date"]
+    if prior[:4] != today[:4] or prior >= today or evidence.get("base_date") not in (prior, today):
+        return False
+    # observations() already validated all fields/dates before the calendar check.
+    # Only the new KST day may be absent from one or more series.
+    by_item = {s["item"]: {day: Decimal(v) for day, v, _ in s["rows"]}
+               for s in evidence["series"]}
+    if set(by_item) != set(ITEMS) or not any(today in rows for rows in by_item.values()):
+        return False
+    for item, rows in by_item.items():
+        if prior not in rows:
+            return False
+        old = {r["date"]: Decimal(r["value"]) for r in previous["observations"]
+               if r["item"] == item}
+        start = (date.fromisoformat(evidence["base_date"]) - timedelta(days=14)).isoformat()
+        required = {d: v for d, v in old.items() if d[:4] < today[:4] or d >= start}
+        if {day: v for day, v in rows.items() if day != today} != required:
+            return False
+    return True
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--evidence", type=Path, help="offline replay only, never used in Actions")
@@ -165,7 +190,16 @@ def main():
         evidence = read(args.evidence)
     else:
         evidence = collect(base, now)
-    check_ledger(DATA / "fx.sqlite", observations(evidence), latest["base_date"])
+    try:
+        rows = observations(evidence)
+    except TraceError as exc:
+        if (args.full and not args.evidence and os.getenv("GITHUB_EVENT_NAME") == "schedule"
+                and str(exc) in ("RELEASE_DATE", "MISSING_SESSION")
+                and new_session_during_collection(evidence, previous_release(), now.isoformat())):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf8") as output:
+                print("calendar_wait=true", file=output)
+        raise  # always block this candidate, including a changing session
+    check_ledger(DATA / "fx.sqlite", rows, latest["base_date"])
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
     doc, raw = build_document(latest, series, evidence, corrections, revision, stamp)

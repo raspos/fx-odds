@@ -5,13 +5,17 @@ on:
     paths-ignore: ["README.md", "docs/**"]
   schedule:
     # DataBREW CONTROL 에서 변경(UTC)
-    - cron: "0 0 * * *"
+    - cron: "17 0 * * *"
   workflow_dispatch:
     inputs:
       official_only:
-        description: "ECOS 731Y001 매매기준율만 갱신"
+        description: "ECOS 731Y001 공식 환율만 갱신"
         type: boolean
         default: false
+      expected_date:
+        description: "CONTROL에서 확인한 네 계열의 공통 공표일 (YYYY-MM-DD, 자동 보완용)"
+        type: string
+        required: false
       repair_flows:
         description: "잘못 적재된 월별 순수급 세 계열만 복구 (뉴스·AI·일별 수집 생략)"
         type: boolean
@@ -31,8 +35,9 @@ jobs:
     outputs:
       publish: ${{ !inputs.official_only || steps.official.outputs.changed == 'true' }}
       gate: ${{ steps.trace.outcome }}
+      calendar_wait: ${{ steps.trace.outputs.calendar_wait }}
     steps:
-      - if: inputs.official_only && (inputs.repair_flows || github.ref != 'refs/heads/main')
+      - if: (inputs.official_only && (inputs.repair_flows || github.ref != 'refs/heads/main')) || (inputs.expected_date && !inputs.official_only)
         run: exit 1
       - uses: actions/checkout@v4
         with: { ref: main }       # 항상 최신 main(봇이 올린 최신 데이터 포함)으로 빌드
@@ -46,7 +51,11 @@ jobs:
         if: inputs.official_only
         env:
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+          FX_EXPECTED_DATE: ${{ inputs.expected_date }}
         run: python py/official_rate.py collect
+      - name: NO_NEW_RELEASE
+        if: inputs.official_only && steps.official.outputs.changed == 'false'
+        run: echo "No new common ECOS publication. Keep the verified Pages release."
       - name: 공식 환율 분석 및 원장 검증
         if: steps.official.outputs.changed == 'true'
         run: python py/official_rate.py analyze
@@ -164,7 +173,7 @@ jobs:
           path: ${{ runner.temp }}/release
       - name: 검증 상태 기록 · 실패 시 직전 공개본 유지
         env:
-          ERROR_CODE: ${{ needs.update.outputs.gate == 'failure' && 'TRACE_BLOCKED' || needs.update.result == 'failure' && 'UPDATE_FAILED' || needs.deploy.result == 'failure' && 'DEPLOY_FAILED' || '' }}
+          ERROR_CODE: ${{ needs.update.outputs.gate == 'failure' && (needs.update.outputs.calendar_wait == 'true' && 'ECOS_PENDING' || 'TRACE_BLOCKED') || needs.update.result == 'failure' && 'UPDATE_FAILED' || needs.deploy.result == 'failure' && 'DEPLOY_FAILED' || '' }}
         run: |
           state="$RUNNER_TEMP/trace-state"
           mkdir "$state"
