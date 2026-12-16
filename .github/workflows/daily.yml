@@ -77,6 +77,13 @@ jobs:
         run: |
           gh run download 49553237417 -R "$GITHUB_REPOSITORY" -n github-pages -D "$RUNNER_TEMP/previous"
           python tools/retain_pages_data.py "$RUNNER_TEMP/previous/artifact.tar" web/public/data
+      - name: Preserve verified Pages data on the canonical URL rollout
+        if: github.event_name == 'push' && github.event.before == '945065372e84eb47ccdd3d17cbf2e7d27055f27d'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49599756943 -R "$GITHUB_REPOSITORY" -n github-pages -D "$RUNNER_TEMP/previous"
+          python tools/retain_pages_data.py "$RUNNER_TEMP/previous/artifact.tar" web/public/data --canonical
       - name: DATA TRACE · ECOS 재조회, 독립 재계산 및 과거 원장 검사
         id: trace
         if: ${{ !inputs.official_only || steps.official.outputs.changed == 'true' }}
