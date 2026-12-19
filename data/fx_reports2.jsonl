@@ -140,3 +140,4 @@
 {"id": "f6cc7de9becf", "is_forecast": true, "institution": "iM증권", "summary": "유가 급락·달러 강세 제동 변수", "forecasts": [{"target_key": "UNSPEC", "target_label": "1310~1340원 전망", "low": 1310, "high": 1340, "view": "range"}], "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-14T13:16+09:00"}
 {"id": "a06a0c07b37d", "is_forecast": false, "institution": "", "summary": "", "forecasts": [], "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-17T13:53+09:00"}
 {"id": "a50fdbd7eec8", "is_forecast": false, "institution": "", "summary": "", "forecasts": [], "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-17T13:53+09:00"}
+{"id": "38a100c65749", "is_forecast": false, "institution": "", "summary": "", "forecasts": [], "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-19T14:29+09:00"}
