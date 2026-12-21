@@ -1,15 +1,15 @@
 {
- "at": "2026-12-20T05:15:14+00:00",
+ "at": "2026-12-21T02:52:59+00:00",
  "ecos": {
-  "ecos:KRW_per_USD": 6674,
-  "ecos:KRW_per_CNY": 2699,
-  "ecos:KRW_per_100JPY": 6674,
-  "ecos:KRW_per_TWD": 2948,
+  "ecos:KRW_per_USD": 6675,
+  "ecos:KRW_per_CNY": 2700,
+  "ecos:KRW_per_100JPY": 6675,
+  "ecos:KRW_per_TWD": 2949,
   "ecos:KTB3Y": 6674,
   "ecos:BASE_RATE": 7035,
   "ecos:BOP_CURRENT_ACCOUNT": 322,
   "ecos:BOP_EXPORTS": 322,
-  "ecos:OHLC_OPEN": 6659,
+  "ecos:OHLC_OPEN": 6660,
   "ecos:OHLC_HIGH": 6659,
   "ecos:OHLC_LOW": 6659,
   "ecos:OHLC_CLOSE1530": 6659,
@@ -43,19 +43,19 @@
  },
  "naver": {
   "ok": true,
-  "received": 1576,
-  "kept": 13969,
+  "received": 1584,
+  "kept": 13687,
   "errors": []
  },
  "ai": {
   "ok": true,
-  "added": 47,
-  "calls": 5,
-  "tokens_in": 3910,
-  "tokens_out": 13444
+  "added": 75,
+  "calls": 8,
+  "tokens_in": 6410,
+  "tokens_out": 15253
  },
  "reports": {
   "ok": true,
-  "added": 0
+  "added": 1
  }
 }
