@@ -1,5 +1,5 @@
 {
- "at": "2026-12-21T02:52:59+00:00",
+ "at": "2026-12-21T05:51:24+00:00",
  "ecos": {
   "ecos:KRW_per_USD": 6675,
   "ecos:KRW_per_CNY": 2700,
@@ -43,19 +43,19 @@
  },
  "naver": {
   "ok": true,
-  "received": 1584,
-  "kept": 13687,
+  "received": 1580,
+  "kept": 13696,
   "errors": []
  },
  "ai": {
   "ok": true,
-  "added": 75,
-  "calls": 8,
-  "tokens_in": 6410,
-  "tokens_out": 15253
+  "added": 21,
+  "calls": 3,
+  "tokens_in": 2122,
+  "tokens_out": 4397
  },
  "reports": {
   "ok": true,
-  "added": 1
+  "added": 0
  }
 }
