@@ -1,19 +1,19 @@
 {
- "at": "2026-12-23T01:51:19+00:00",
+ "at": "2026-12-23T06:12:39+00:00",
  "ecos": {
   "ecos:KRW_per_USD": 6677,
   "ecos:KRW_per_CNY": 2702,
   "ecos:KRW_per_100JPY": 6677,
   "ecos:KRW_per_TWD": 2951,
-  "ecos:KTB3Y": 6675,
+  "ecos:KTB3Y": 6676,
   "ecos:BASE_RATE": 7035,
   "ecos:BOP_CURRENT_ACCOUNT": 322,
   "ecos:BOP_EXPORTS": 322,
-  "ecos:OHLC_OPEN": 6661,
-  "ecos:OHLC_HIGH": 6660,
-  "ecos:OHLC_LOW": 6660,
-  "ecos:OHLC_CLOSE1530": 6660,
-  "ecos:OHLC_CLOSE_FULL": 609,
+  "ecos:OHLC_OPEN": 6662,
+  "ecos:OHLC_HIGH": 6661,
+  "ecos:OHLC_LOW": 6661,
+  "ecos:OHLC_CLOSE1530": 6661,
+  "ecos:OHLC_CLOSE_FULL": 610,
   "ecos:POLICY_US": 323,
   "ecos:POLICY_JP": 123,
   "ecos:POLICY_CN": 323,
@@ -21,55 +21,41 @@
   "ecos:BOP_PORTFOLIO_LIAB": 322
  },
  "yahoo": {
-  "yahoo:USDKRW": 5980,
-  "yahoo:USDJPY": 6220,
-  "yahoo:USDCNY": 6072,
-  "yahoo:USDTWD": 5487,
-  "yahoo:EURUSD": 5982,
-  "yahoo:GBPUSD": 5994,
-  "yahoo:AUDUSD": 5358,
-  "yahoo:USDCAD": 6050,
-  "yahoo:USDCHF": 6048,
-  "yahoo:USDSEK": 6068,
+  "yahoo:USDKRW": 5981,
+  "yahoo:USDJPY": 6221,
+  "yahoo:USDCNY": 6073,
+  "yahoo:USDTWD": 5488,
+  "yahoo:EURUSD": 5983,
+  "yahoo:GBPUSD": 5995,
+  "yahoo:AUDUSD": 5359,
+  "yahoo:USDCAD": 6051,
+  "yahoo:USDCHF": 6049,
+  "yahoo:USDSEK": 6069,
   "yahoo:KOSPI": 5910,
   "yahoo:DXY": 6046,
   "yahoo:UST10Y": 6025,
   "yahoo:UST5Y": 6025,
   "yahoo:VIX": 6034,
-  "yahoo:WTI": 6024
+  "yahoo:WTI": 6025
  },
  "gpr": {
   "gpr:GPRD": 10950
  },
  "naver": {
   "ok": true,
-  "received": 1566,
-  "kept": 13812,
+  "received": 1490,
+  "kept": 14011,
   "errors": []
  },
  "ai": {
   "ok": true,
-  "added": 106,
-  "calls": 11,
-  "tokens_in": 8619,
-  "tokens_out": 24707
+  "added": 93,
+  "calls": 10,
+  "tokens_in": 7770,
+  "tokens_out": 20431
  },
  "reports": {
   "ok": true,
   "added": 1
- },
- "full_at": "2026-12-22T06:49:57+00:00",
- "official_only": {
-  "series": "ecos:KRW_per_USD",
-  "date": "2026-12-23",
-  "spot": 1337.6,
-  "added": 1,
-  "added_by_series": {
-   "ecos:KRW_per_USD": 1,
-   "ecos:KRW_per_100JPY": 1,
-   "ecos:KRW_per_CNY": 1,
-   "ecos:KRW_per_TWD": 1
-  },
-  "run_id": "51222231815"
  }
 }

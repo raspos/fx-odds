@@ -143,3 +143,4 @@
 {"id": "38a100c65749", "is_forecast": false, "institution": "", "summary": "", "forecasts": [], "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-19T14:29+09:00"}
 {"id": "7253a8af741c", "is_forecast": false, "institution": "", "summary": "", "forecasts": [], "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-21T11:56+09:00"}
 {"id": "01965794fbf1", "is_forecast": true, "institution": "SC제일銀", "summary": "SC제일銀, 내년 달러당 원화값 1270원 전망", "forecasts": [{"target_key": "UNSPEC", "target_label": "내년", "low": 1270, "high": 1270, "view": "krw_strong"}], "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-22T15:54+09:00"}
+{"id": "05851af476ff", "is_forecast": false, "institution": "", "summary": "", "forecasts": [], "model": "gpt-5.4-mini-2026-03-17", "at": "2026-12-23T15:16+09:00"}
