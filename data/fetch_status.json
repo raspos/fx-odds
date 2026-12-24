@@ -1,10 +1,10 @@
 {
- "at": "2026-12-23T06:12:39+00:00",
+ "at": "2026-12-24T01:51:13+00:00",
  "ecos": {
-  "ecos:KRW_per_USD": 6677,
-  "ecos:KRW_per_CNY": 2702,
-  "ecos:KRW_per_100JPY": 6677,
-  "ecos:KRW_per_TWD": 2951,
+  "ecos:KRW_per_USD": 6678,
+  "ecos:KRW_per_CNY": 2703,
+  "ecos:KRW_per_100JPY": 6678,
+  "ecos:KRW_per_TWD": 2952,
   "ecos:KTB3Y": 6676,
   "ecos:BASE_RATE": 7035,
   "ecos:BOP_CURRENT_ACCOUNT": 322,
@@ -57,5 +57,19 @@
  "reports": {
   "ok": true,
   "added": 1
+ },
+ "full_at": "2026-12-23T06:12:39+00:00",
+ "official_only": {
+  "series": "ecos:KRW_per_USD",
+  "date": "2026-12-24",
+  "spot": 1338.2,
+  "added": 1,
+  "added_by_series": {
+   "ecos:KRW_per_USD": 1,
+   "ecos:KRW_per_100JPY": 1,
+   "ecos:KRW_per_CNY": 1,
+   "ecos:KRW_per_TWD": 1
+  },
+  "run_id": "51486010488"
  }
 }
