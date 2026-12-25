@@ -29,7 +29,7 @@
   const dailyMarker = prefix+'_daily_request_v2';
   const totalMarker = prefix+'_total_request_v2';
   const available = () => !cookieDenied() && document.visibilityState==='visible' && navigator.onLine!==false;
-  let busy=false, last=0, lastDay='', retryOnConnect=false;
+  let busy=false, last=0, lastDay='', deferred=false, queued=null;
   async function read(key, hit=false) {
     const controller = new AbortController();
     const timer = setTimeout(()=>controller.abort(),7000);
@@ -48,7 +48,9 @@
     // Check reachability with GET first. A failed read has no side effects,
     // so an online event or a later visit can safely try again.
     const probe = await read(key);
-    if(probe.offline) retryOnConnect=true;
+    // An existing GET may finish while the tab is hidden or the device is offline.
+    // No increment was dispatched for this key. Let the next recovery event re-check it.
+    if(probe.offline || (probe.ready && !available())) deferred=true;
     if(!probe.ready || !available() || !canCount() || day()!==d) return probe.value;
     try {
       // Keep unknown outcomes separate from confirmed visits. CountAPI has
@@ -70,10 +72,15 @@
   }
   async function update(event){
     const d=day();
-    if(busy || !available()) return;
-    if(lastDay===d && Date.now()-last<30000 && !(event?.type==='online' && retryOnConnect)) return;
+    if(!available()) return;
+    const resume=event?.type==='online' || event?.type==='visibilitychange';
+    if(busy){
+      if(resume) queued=event;
+      return;
+    }
+    if(lastDay===d && Date.now()-last<30000 && !(resume && deferred)) return;
     busy=true;
-    retryOnConnect=false;
+    deferred=false;
     const run=async()=>{
       if(!available() || day()!==d) return;
       const [today,total]=await Promise.all([
@@ -93,7 +100,12 @@
       lastDay=d;
     };
     try { if(navigator.locks) await navigator.locks.request(localKey,run); else await run(); }
-    catch {} finally {busy=false;}
+    catch {} finally {
+      busy=false;
+      const next=queued;
+      queued=null;
+      if(next && deferred) void update(next);
+    }
   }
   document.addEventListener('visibilitychange',update);
   window.addEventListener('pageshow',update);

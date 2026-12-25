@@ -29,13 +29,16 @@ function site() {
       document:{
         querySelector:()=>shown ? row:null,cookie:opt.cookie||'',
         visibilityState:opt.hidden?'hidden':'visible',
-        addEventListener(){},createElement(){return row;},
+        addEventListener(n,f){listeners[n]=f;},createElement(){return row;},
         body:{appendChild(){shown=true;}}
       },
       fetch:async(url,options)=>{
         requests.push({url,...options});
         const key=url.split('/').at(-1);
         const hit=url.startsWith(api+'hit/');
+        if(!hit && opt.pause)await opt.pause(key);
+        if(!hit && opt.interrupt==='online')context.navigator.onLine=false;
+        if(!hit && opt.interrupt==='visibilitychange')context.document.visibilityState='hidden';
         if(opt.reject)context.document.cookie='databrew_analytics_consent=denied';
         if(opt.fail||(!hit&&opt.failRead===key)||hit&&(opt.lost===true||opt.lost===key))throw Error('unavailable');
         if(opt.fresh&&!hit)return {ok:false,status:404,json:async()=>({error:'Key not found'})};
@@ -47,6 +50,7 @@ function site() {
     vm.runInNewContext(script,context);
     await new Promise(done=>setImmediate(done));
     row.event=async name=>listeners[name]({type:name});
+    row.visible=value=>{context.document.visibilityState=value?'visible':'hidden'};
     row.online=value=>{context.navigator.onLine=value;};
     return row;
   };
@@ -174,4 +178,53 @@ test('two simultaneous tabs without Web Locks share pending claims',async()=>{
   const opt={navigator:{locks:null}};
   await Promise.all([view('/',opt),view('/rates.html',opt)]);
   assert.deepEqual(hits(requests),keys);
+});
+test('a completed read while hidden or offline can resume within the cooldown',async()=>{
+  for(const type of ['visibilitychange','online']){
+    const {requests,localStorage,view}=site();
+    const opt={interrupt:type};
+    const row=await view('/',opt);
+    assert.deepEqual(hits(requests),[]);
+    assert.equal(localStorage.getItem(counted),null);
+    assert.equal(requests.length,2);
+    opt.interrupt=null;
+    row.online(true);
+    row.visible(true);
+    await row.event(type);
+    assert.deepEqual(hits(requests),keys);
+    assert.equal(localStorage.getItem(counted),'20261225');
+    await row.event(type);
+    assert.equal(requests.length,6);
+  }
+});
+test('a recovery event during the second pending read only sends the deferred key',async()=>{
+  let release;
+  const {requests,localStorage,view}=site();
+  const opt={pause:key=>key===keys[1]?new Promise(done=>{release=done;}):null,interrupt:'online'};
+  const row=await view('/',opt);
+  assert.deepEqual(hits(requests),[]);
+  opt.interrupt=null;
+  opt.pause=null;
+  row.online(true);
+  await row.event('online');
+  release();
+  await new Promise(done=>setImmediate(done));
+  assert.deepEqual(hits(requests),[keys[1],keys[0]]);
+  assert.equal(localStorage.getItem(counted),'20261225');
+  assert.equal(requests.length,6);
+});
+test('recovery cannot retry an ambiguous increment or override consent',async()=>{
+  const {requests,localStorage,view}=site();
+  const opt={interrupt:'online',reject:true};
+  const row=await view('/',opt);
+  row.online(true);
+  await row.event('online');
+  assert.deepEqual(hits(requests),[]);
+  assert.equal(localStorage.getItem(counted),null);
+  const second=site();
+  const active=await second.view('/',{lost:true});
+  await active.event('visibilitychange');
+  await active.event('online');
+  assert.deepEqual(hits(second.requests),keys);
+  assert.equal(second.requests.length,4);
 });
