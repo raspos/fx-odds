@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>FX워치 · 환율의 확률과 압력을 읽다</title>
+    <title>원달러 환율 전망 | 7일·30일 환율 예측과 변동 범위 · FX워치</title>
   <link rel="canonical" href="https://fx.databrew.co.kr/">
   <meta name="robots" content="max-image-preview:large">
-    <meta name="description" content="원·달러 환율의 7일·30일 확률분포, 엔·위안·대만달러와의 동조화 레이더, 예측 성적표." />
+    <meta name="description" content="원·달러 환율의 7일·30일 변동 범위와 과거 전망 성적을 확인하세요. 매매기준율과 장중 참고 시세, 아시아 주요 통화의 동조화도 비교합니다.">
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="FX워치" />
     <meta property="og:title" content="FX워치 — 환율의 확률과 압력을 읽다" />
@@ -22,76 +22,16 @@
     <meta name="twitter:description" content="원·달러 7일·30일 확률 전망 · 뉴스 압력 · 동조화 레이더 · 예측 성적표." />
     <meta name="twitter:image" content="https://fx.databrew.co.kr/og.png" />
     <link rel="icon" href="logo.svg" type="image/svg+xml" />
-  </head>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"원달러 환율 전망 | 7일·30일 환율 예측과 변동 범위 · FX워치","description":"원·달러 환율의 7일·30일 변동 범위와 과거 전망 성적을 확인하세요. 매매기준율과 장중 참고 시세, 아시아 주요 통화의 동조화도 비교합니다.","url":"https://fx.databrew.co.kr/","image":"https://fx.databrew.co.kr/og.png","inLanguage":"ko-KR","publisher":{"@type":"Organization","name":"databrew","url":"https://databrew.co.kr/"}}</script>
+</head>
   <body><div id="root"></div><script type="module" src="/src/main.tsx"></script><script defer src="/databrew-analytics.js?v=61f3b92d539c"></script>
-<script>
-/* databrew public project counter v1 — one browser per KST day. */
-(() => {
-  'use strict';
-  const host = location.hostname;
-  const project = host.endsWith('.databrew.co.kr') ? host.slice(0,-15) : '';
-  if (!/^[a-z0-9-]+$/.test(project) || project === 'www' ||
-      /^\/(?:admin|control|studio|api)(?:\/|$)/i.test(location.pathname) ||
-      window.top !== window || document.querySelector('[data-databrew-project-counter]')) return;
-  const query = new URLSearchParams(location.search);
-  if (query.has('preview') || query.has('debug')) return;
-  const prefix = 'raspos_databrew_project_' + project.replace(/-/g,'_');
-  const totalKey = project === 'governor' ? 'raspos_bok_governor_total_v1' : prefix + '_total_v1';
-  const api = 'https://countapi.mileshilliard.com/api/v1/';
-  const cookieDenied = () => /(?:^|;\s*)databrew_analytics_(?:admin=1|consent=denied)(?:;|$)/.test(document.cookie);
-  const canCount = () => !cookieDenied() && !navigator.webdriver && !navigator.globalPrivacyControl &&
-    navigator.doNotTrack !== '1' && window.doNotTrack !== '1' &&
-    !/bot|spider|crawler|preview|headless|lighthouse|prerender/i.test(navigator.userAgent);
-  const row = document.createElement('div');
-  row.dataset.databrewProjectCounter = 'v1';
-  row.hidden = true;
-  row.setAttribute('aria-label','프로젝트 방문 수');
-  row.title = '한국 시간 기준 브라우저당 하루 한 번 · 누적은 카운터 집계 시작 이후';
-  row.style.cssText = 'box-sizing:border-box;max-width:100%;padding:8px 16px;text-align:center;font:500 12px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;opacity:.8;color:inherit;overflow-wrap:anywhere';
-  document.body.appendChild(row);
-  const day = () => new Date(Date.now()+9*3600000).toISOString().slice(0,10).replace(/-/g,'');
-  let busy=false,last=0;
-  async function read(key, hit) {
-    const controller = new AbortController();
-    const timer = setTimeout(()=>controller.abort(),7000);
-    try {
-      const r = await fetch(api+(hit?'hit/':'get/')+encodeURIComponent(key),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
-      if(!r.ok) return null;
-      const data=await r.json();
-      return Number.isSafeInteger(data.value)&&data.value>=0 ? data.value : null;
-    } catch { return null; } finally {clearTimeout(timer);}
-  }
-  async function update(){
-    if(busy || document.visibilityState!=='visible' || Date.now()-last<30000 || cookieDenied()) return;
-    busy=true;
-    const d=day();
-    const localKey=prefix+'_counted_v1';
-    const run=async()=>{
-      let hit=false;
-      if(canCount()) try {
-        if(localStorage.getItem(localKey)!==d){
-          localStorage.setItem(localKey,d);
-          hit=true;
-        }
-      } catch {}
-      const [today,total]=await Promise.all([read(prefix+'_d_'+d,hit),read(totalKey,hit)]);
-      if(today!==null && total!==null && total>=today){
-        row.textContent='오늘 방문 '+today.toLocaleString('ko-KR')+' · 누적 방문 '+total.toLocaleString('ko-KR');
-        row.hidden=false;
-      } else if(total!==null){
-        row.textContent='누적 방문 '+total.toLocaleString('ko-KR');
-        row.hidden=false;
-      }
-      last=Date.now();
-    };
-    try { if(navigator.locks) await navigator.locks.request(localKey,run); else await run(); }
-    catch {} finally {busy=false;}
-  }
-  document.addEventListener('visibilitychange',update);
-  window.addEventListener('pageshow',update);
-  window.addEventListener('online',update);
-  update();
-})();
-</script>
+  <article style="max-width:48rem;margin:0 auto;padding:1rem;font-size:.95rem;line-height:1.65;word-break:keep-all">
+    <h2 data-question>원달러 환율의 7일·30일 예측구간은 어떻게 읽을까?</h2>
+    <p data-answer>예측구간은 7일 또는 30일 뒤 원·달러 매매기준율이 놓일 것으로 모형이 추정한 범위입니다. 그 기간의 장중 고점과 저점은 이 구간으로 알 수 없습니다.</p>
+    <p>2026년 12월 24일 최초 전망에서 80% 예측구간의 상한과 하한 차이는 7일 뒤 39.82원, 30일 뒤 91.19원이었습니다. 두 기간에 서로 다른 모형을 사용해 기간의 효과만 따로 비교하는 데는 한계가 있습니다.</p>
+    <p><a href="./rates.html">예측구간 산출 방법과 최초 기록</a> · <a href="https://ecos.bok.or.kr/">한국은행 ECOS 매매기준율</a></p>
+  </article>
+  <footer style="text-align:center;font-size:.9rem;padding:1rem 0 3rem">정리 · <a href="https://databrew.co.kr/author/">databrew</a> · <a href="https://github.com/raspos/fx-odds/commits/main/web/index.html">화면 변경 이력</a><details style="font-size:.84rem;line-height:1.55;margin:.55rem auto;max-width:38rem"><summary style="cursor:pointer">방문 집계 기준</summary><p>FX워치와 예측구간 해설을 합쳐 한국 시간 기준 같은 브라우저에서 하루 한 번 집계합니다. 중복을 막기 위해 브라우저에 마지막 집계 날짜만 저장합니다. 통계 수집 거부 또는 이 브라우저 측정 제외 설정을 적용합니다. <a href="https://databrew.co.kr/privacy/">개인정보처리방침</a></p></details></footer>
+<script defer src="/fx-visits.js"></script>
 </body>
 </html>
