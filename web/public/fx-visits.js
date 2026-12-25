@@ -25,32 +25,60 @@
   row.style.cssText = 'box-sizing:border-box;max-width:100%;padding:8px 16px;text-align:center;font:500 12px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;opacity:.8;color:inherit;overflow-wrap:anywhere';
   document.body.appendChild(row);
   const day = () => new Date(Date.now()+9*3600000).toISOString().slice(0,10).replace(/-/g,'');
-  let busy=false,last=0;
-  async function read(key, hit) {
+  const localKey = prefix+'_counted_v1';
+  const dailyMarker = prefix+'_daily_request_v2';
+  const totalMarker = prefix+'_total_request_v2';
+  const available = () => !cookieDenied() && document.visibilityState==='visible' && navigator.onLine!==false;
+  let busy=false, last=0, lastDay='', retryOnConnect=false;
+  async function read(key, hit=false) {
     const controller = new AbortController();
     const timer = setTimeout(()=>controller.abort(),7000);
     try {
       const r = await fetch(api+(hit?'hit/':'get/')+encodeURIComponent(key),{cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
-      if(!r.ok) return null;
+      if(!r.ok && r.status!==404) return {value:null};
       const data=await r.json();
-      return data.key===key && Number.isSafeInteger(data.value)&&data.value>=0 ? data.value : null;
-    } catch { return null; } finally {clearTimeout(timer);}
+      // A new counter legitimately has no value before its first visit.
+      if(!hit && r.status===404 && data.error==='Key not found') return {value:null,ready:true};
+      const value=typeof data.value==='string' && /^\d+$/.test(data.value)?Number(data.value):data.value;
+      if(r.ok && data.key===key && Number.isSafeInteger(value) && value>=0) return {value,ready:true};
+      return {value:null};
+    } catch { return {value:null,offline:true}; } finally {clearTimeout(timer);}
   }
-  async function update(){
-    if(busy || document.visibilityState!=='visible' || Date.now()-last<30000 || cookieDenied()) return;
-    busy=true;
-    const d=day();
-    const localKey=prefix+'_counted_v1';
-    const run=async()=>{
-      if(cookieDenied() || document.visibilityState!=='visible') return;
-      let hit=false;
-      if(canCount()) try {
-        if(localStorage.getItem(localKey)!==d){
+  async function sample(key, marker, d) {
+    // Check reachability with GET first. A failed read has no side effects,
+    // so an online event or a later visit can safely try again.
+    const probe = await read(key);
+    if(probe.offline) retryOnConnect=true;
+    if(!probe.ready || !available() || !canCount() || day()!==d) return probe.value;
+    try {
+      // Keep unknown outcomes separate from confirmed visits. CountAPI has
+      // no idempotency token: losing a hit response never justifies a replay.
+      const state=localStorage.getItem(marker);
+      if(localStorage.getItem(localKey)===d || state===d+':pending' || state===d+':ok') return probe.value;
+      localStorage.setItem(marker,d+':pending');
+    } catch {return probe.value;}
+    const result=await read(key,true);
+    if(result.value===null) return null;
+    try {
+      if(day()===d && available() && canCount() && localStorage.getItem(marker)===d+':pending'){
+        localStorage.setItem(marker,d+':ok');
+        if(localStorage.getItem(dailyMarker)===d+':ok' && localStorage.getItem(totalMarker)===d+':ok')
           localStorage.setItem(localKey,d);
-          hit=true;
-        }
-      } catch {}
-      const [today,total]=await Promise.all([read(prefix+'_d_'+d,hit),read(totalKey,hit)]);
+      }
+    } catch {}
+    return result.value;
+  }
+  async function update(event){
+    const d=day();
+    if(busy || !available()) return;
+    if(lastDay===d && Date.now()-last<30000 && !(event?.type==='online' && retryOnConnect)) return;
+    busy=true;
+    retryOnConnect=false;
+    const run=async()=>{
+      if(!available() || day()!==d) return;
+      const [today,total]=await Promise.all([
+        sample(prefix+'_d_'+d,dailyMarker,d),sample(totalKey,totalMarker,d)
+      ]);
       if(cookieDenied() || day()!==d) return;
       if(today!==null && total!==null && total>=today){
         row.textContent='오늘 방문 '+today.toLocaleString('ko-KR')+' · 누적 방문 '+total.toLocaleString('ko-KR');
@@ -58,8 +86,11 @@
       } else if(total!==null){
         row.textContent='누적 방문 '+total.toLocaleString('ko-KR');
         row.hidden=false;
+      } else {
+        row.hidden=true;
       }
       last=Date.now();
+      lastDay=d;
     };
     try { if(navigator.locks) await navigator.locks.request(localKey,run); else await run(); }
     catch {} finally {busy=false;}

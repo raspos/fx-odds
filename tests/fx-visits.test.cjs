@@ -17,7 +17,8 @@ function site() {
   };
   const view = async (route='/', opt={}) => {
     const row = {dataset:{},style:{},setAttribute(){}};
-    const window = {addEventListener(){}};
+    const listeners={};
+    const window = {addEventListener(n,f){listeners[n]=f}};
     window.top = window;
     let shown = false;
     const context = {
@@ -33,14 +34,20 @@ function site() {
       },
       fetch:async(url,options)=>{
         requests.push({url,...options});
-        if(opt.fail)throw Error('offline');
         const key=url.split('/').at(-1);
-        return {ok:!opt.missing,json:async()=>({key,value:opt.value??0})};
+        const hit=url.startsWith(api+'hit/');
+        if(opt.reject)context.document.cookie='databrew_analytics_consent=denied';
+        if(opt.fail||(!hit&&opt.failRead===key)||hit&&(opt.lost===true||opt.lost===key))throw Error('unavailable');
+        if(opt.fresh&&!hit)return {ok:false,status:404,json:async()=>({error:'Key not found'})};
+        if(opt.missing||opt.rateLimit)return {ok:false,status:opt.rateLimit?429:404,json:async()=>({error:'failed'})};
+        return {ok:true,status:200,json:async()=>({key,value:hit&&opt.invalidHit?'?':opt.value??0})};
       }
     };
     vm.runInNewContext(script,context);
     vm.runInNewContext(script,context);
     await new Promise(done=>setImmediate(done));
+    row.event=async name=>listeners[name]({type:name});
+    row.online=value=>{context.navigator.onLine=value;};
     return row;
   };
   return {view,requests,locked,localStorage,nextDay:()=>{now+=20000;}};
@@ -53,21 +60,21 @@ test('both FX pages have one shared counter and the consent SDK',()=>{
   }
   assert(!script.includes('api/public/visits'));
 });
-test('the same existing keys and lock span both pages and roll over at KST midnight',async()=>{
+const keys=[prefix+'_d_20261225',prefix+'_total_v1'];
+const hits = requests=>requests.filter(x=>x.url.startsWith(api+'hit/')).map(x=>x.url.split('/').at(-1));
+const counted=prefix+'_counted_v1';
+test('daily and lifetime confirmations share the existing KST marker across both pages',async()=>{
   const {requests,locked,localStorage,view,nextDay}=site();
   const home=await view('/?utm_source=test');
   assert.equal(home.hidden,false);
   assert.match(home.textContent,/오늘 방문 0/);
+  assert.equal(localStorage.getItem(counted),'20261225');
   await view('/rates.html');
   nextDay();
   await view('/rates.html');
-  assert.deepEqual(requests.map(x=>x.url),[
-    api+'hit/'+prefix+'_d_20261225',api+'hit/'+prefix+'_total_v1',
-    api+'get/'+prefix+'_d_20261225',api+'get/'+prefix+'_total_v1',
-    api+'hit/'+prefix+'_d_20261226',api+'hit/'+prefix+'_total_v1'
-  ]);
-  assert.deepEqual(locked,Array(3).fill(prefix+'_counted_v1'));
-  assert.equal(localStorage.getItem(prefix+'_counted_v1'),'20261226');
+  assert.deepEqual(hits(requests),[...keys,prefix+'_d_20261226',keys[1]]);
+  assert.deepEqual(locked,Array(3).fill(counted));
+  assert.equal(localStorage.getItem(counted),'20261226');
   for(const r of requests){
     assert.equal(r.credentials,'omit');
     assert.equal(r.referrerPolicy,'no-referrer');
@@ -94,10 +101,77 @@ test('admin, denied and QA traffic does not contact the counter',async()=>{
   await view('/studio/');await view('https://preview.invalid/');await view('/',{hidden:true});
   assert.equal(requests.length,0);
 });
-test('a failed first response is never retried as a hit and 404 cannot display as zero',async()=>{
+test('an offline load sends nothing and reconnect can count once in the same tab',async()=>{
+  const {requests,view,localStorage}=site();
+  const row=await view('/',{navigator:{onLine:false}});
+  assert.equal(requests.length,0);
+  assert.equal(localStorage.getItem(counted),null);
+  row.online(true);
+  await row.event('online');
+  assert.deepEqual(hits(requests),keys);
+  assert.equal(localStorage.getItem(counted),'20261225');
+  await view('/rates.html');
+  assert.deepEqual(hits(requests),keys);
+});
+test('first preflight network failure leaves no marker and recovers on online',async()=>{
+  const {requests,view,localStorage}=site();
+  const opt={fail:true};
+  const row=await view('/',opt);
+  assert(row.hidden);
+  assert.equal(localStorage.getItem(counted),null);
+  assert.deepEqual(hits(requests),[]);
+  opt.fail=false;
+  await row.event('online');
+  await row.event('online');
+  assert.deepEqual(hits(requests),keys);
+  assert.equal(localStorage.getItem(counted),'20261225');
+});
+test('only a genuine key-not-found GET permits first creation; decimal string counts are supported',async()=>{
+  const {requests,view,localStorage}=site();
+  const row=await view('/',{fresh:true,value:'12'});
+  assert.deepEqual(hits(requests),keys);
+  assert.match(row.textContent,/오늘 방문 12/);
+  assert.equal(localStorage.getItem(counted),'20261225');
+  const next=await view('/',{fresh:true});
+  assert(next.hidden);
+  assert.deepEqual(hits(requests),keys);
+});
+test('failed daily preflight only retries the unsent daily increment',async()=>{
+  const {requests,view,localStorage}=site();
+  await view('/',{failRead:keys[0]});
+  assert.deepEqual(hits(requests),[keys[1]]);
+  assert.equal(localStorage.getItem(counted),null);
+  await view('/rates.html');
+  assert.deepEqual(hits(requests),[keys[1],keys[0]]);
+  assert.equal(localStorage.getItem(counted),'20261225');
+});
+test('lost increment responses never count as confirmation and cannot repeat',async()=>{
+  for(const opt of [{lost:true},{lost:keys[0]},{lost:keys[1]},{invalidHit:true}]){
+    const {requests,view,localStorage,nextDay}=site();
+    await view('/',opt);
+    await view('/index.html');
+    await view('/rates.html');
+    assert.deepEqual(hits(requests),keys);
+    assert.equal(localStorage.getItem(counted),null);
+    nextDay();
+    await view('/');
+    assert.equal(localStorage.getItem(counted),'20261226');
+  }
+});
+test('no write after refusal during a read, storage failure, malformed data or throttling',async()=>{
+  for(const opt of [{reject:true},{missing:true},{rateLimit:true},{value:-1},{value:'1e3'},{value:'9007199254740992'},{value:''}]){
+    const {view,requests}=site();
+    assert((await view('/',opt)).hidden);
+    assert.deepEqual(hits(requests),[]);
+  }
+  const {view,requests,localStorage}=site();
+  localStorage.setItem=()=>{throw Error('unavailable')};
+  await view('/');
+  assert.deepEqual(hits(requests),[]);
+});
+test('two simultaneous tabs without Web Locks share pending claims',async()=>{
   const {requests,view}=site();
-  assert((await view('/',{fail:true})).hidden);
-  assert((await view('/rates.html',{missing:true})).hidden);
-  assert((await view('/',{value:-1})).hidden);
-  assert.equal(requests.filter(x=>x.url.startsWith(api+'hit/')).length,2);
+  const opt={navigator:{locks:null}};
+  await Promise.all([view('/',opt),view('/rates.html',opt)]);
+  assert.deepEqual(hits(requests),keys);
 });
