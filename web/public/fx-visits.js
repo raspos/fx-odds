@@ -8,7 +8,9 @@
       /^\/(?:admin|control|studio|api)(?:\/|$)/i.test(location.pathname) ||
       window.top !== window || document.querySelector('[data-databrew-project-counter]')) return;
   const query = new URLSearchParams(location.search);
-  if (['preview','debug','databrew_debug','debug_mode','qa','admin'].some(k => query.has(k))) return;
+  for (const name of query.keys()) {
+    if (/^(?:preview|debug|databrew_debug|debug_mode|databrew_qa|gtm_debug|qa|admin)$/i.test(name)) return;
+  }
   try { if (sessionStorage.getItem('databrew_analytics_debug') === '1') return; } catch { return; }
   const prefix = 'raspos_databrew_project_' + project.replace(/-/g,'_');
   const totalKey = project === 'governor' ? 'raspos_bok_governor_total_v1' : prefix + '_total_v1';

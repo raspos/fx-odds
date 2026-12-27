@@ -105,6 +105,16 @@ test('admin, denied and QA traffic does not contact the counter',async()=>{
   await view('/studio/');await view('https://preview.invalid/');await view('/',{hidden:true});
   assert.equal(requests.length,0);
 });
+test('QA flags from the hub and tag manager are excluded by key on both routes',async()=>{
+  const {requests,view}=site();
+  for(const route of ['/','/rates.html']) {
+    for(const flag of ['databrew_qa=1','gtm_debug=1','GTM_DEBUG','DataBrew_QA=true','%67tm_debug=1','QA'])
+      await view(route+'?utm_source=control&'+flag);
+  }
+  assert.equal(requests.length,0);
+  await view('/rates.html?utm_source=gtm_debug&debugger=1');
+  assert.deepEqual(hits(requests),keys);
+});
 test('an offline load sends nothing and reconnect can count once in the same tab',async()=>{
   const {requests,view,localStorage}=site();
   const row=await view('/',{navigator:{onLine:false}});
